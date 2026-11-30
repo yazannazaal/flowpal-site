@@ -17,7 +17,7 @@ const OTHER = "غير ذلك";
 // "table" type: q.cols [{k,l,t:short|long|num|sel,o?}], q.rows [{id,l,d?,ph?{k:text}}], q.head (first column title).
 // The person can add rows and columns. State per table: {c:{"row|col":text}, xr:[{id,n}], xc:[{k,n}]}.
 const T = {};
-const tState = (v) => ({ c: (v && v.c) || {}, xr: (v && v.xr) || [], xc: (v && v.xc) || [] });
+const tState = (v) => ({ c: (v && v.c) || {}, xr: (v && v.xr) || [], xc: (v && v.xc) || [], na: (v && v.na) || {} });
 const TQ = {};
 function cellHTML(q, r, col, ph) {
   const st = T[q.id], key = r + "|" + col.k, val = esc(st.c[key] || ""), a = `data-tq="${esc(q.id)}" data-cell="${esc(key)}" aria-label="${esc(col.l)}"`;
@@ -30,23 +30,25 @@ function tableHTML(q) {
   const st = T[q.id], cols = [...q.cols, ...st.xc.map((x) => ({ k: x.k, l: x.n, t: "short", x: 1 }))];
   const head = `<tr><th class="rh">${esc(q.head || "")}</th>${cols.map((c) => c.x ? `<th><input class="i hn" maxlength="60" placeholder="اسم العمود" value="${esc(c.l)}" data-tq="${esc(q.id)}" data-xc="${esc(c.k)}"></th>` : `<th>${esc(c.l)}</th>`).join("")}</tr>`;
   const rows = [...q.rows.map((r) => ({ ...r })), ...st.xr.map((x) => ({ id: x.id, l: x.n, x: 1 }))];
-  const body = rows.map((r) => `<tr><th class="rh">${r.x ? `<input class="i" maxlength="120" placeholder="اسم البند" value="${esc(r.l)}" data-tq="${esc(q.id)}" data-xr="${esc(r.id)}">` : `${esc(r.l)}${r.d ? `<small>${esc(r.d)}</small>` : ""}`}</th>${cols.map((c) => `<td>${cellHTML(q, r.id, c, r.ph && r.ph[c.k])}</td>`).join("")}</tr>`).join("");
+  const body = rows.map((r) => `<tr class="${st.na[r.id] ? "na" : ""}"><th class="rh">${r.x ? `<input class="i" maxlength="120" placeholder="اسم البند" value="${esc(r.l)}" data-tq="${esc(q.id)}" data-xr="${esc(r.id)}">` : `${esc(r.l)}${r.d ? `<small>${esc(r.d)}</small>` : ""}`}<label class="nab"><input type="checkbox" data-tq="${esc(q.id)}" data-na="${esc(r.id)}" ${st.na[r.id] ? "checked" : ""}> مش لازم</label></th>${cols.map((c) => `<td>${cellHTML(q, r.id, c, r.ph && r.ph[c.k])}</td>`).join("")}</tr>`).join("");
   return `<div class="tw"><table class="tt"><thead>${head}</thead><tbody>${body}</tbody></table></div>
     <div class="adds"><button type="button" class="add" data-add="row" data-tq="${esc(q.id)}">+ إضافة بند</button><button type="button" class="add" data-add="col" data-tq="${esc(q.id)}">+ إضافة عمود</button></div>`;
 }
 function syncT(f) {
   f.querySelectorAll("[data-tq]").forEach((el) => {
     const st = T[el.dataset.tq]; if (!st || el.tagName === "BUTTON") return;
-    if (el.dataset.xr) { const x = st.xr.find((y) => y.id === el.dataset.xr); if (x) x.n = el.value; }
+    if (el.dataset.na) { if (el.checked) st.na[el.dataset.na] = true; else delete st.na[el.dataset.na]; el.closest("tr").classList.toggle("na", el.checked); }
+    else if (el.dataset.xr) { const x = st.xr.find((y) => y.id === el.dataset.xr); if (x) x.n = el.value; }
     else if (el.dataset.xc) { const x = st.xc.find((y) => y.k === el.dataset.xc); if (x) x.n = el.value; }
     else if (el.dataset.cell) { if (el.value.trim()) st.c[el.dataset.cell] = el.value; else delete st.c[el.dataset.cell]; }
   });
 }
-const tFilled = (st) => Object.keys(st.c).length > 0 || st.xr.some((x) => x.n) || st.xc.some((x) => x.n);
+const tFilled = (st) => Object.keys(st.c).length > 0 || Object.keys(st.na).length > 0 || st.xr.some((x) => x.n) || st.xc.some((x) => x.n);
 function tText(q, st) {
   const cols = [...q.cols, ...st.xc.map((x) => ({ k: x.k, l: x.n || "عمود مضاف" }))];
   const rows = [...q.rows, ...st.xr.map((x) => ({ id: x.id, l: x.n || "بند مضاف" }))];
   return rows.map((r) => { const parts = cols.map((c) => { const v = (st.c[r.id + "|" + c.k] || "").trim(); return v ? `${c.l}: ${v}` : ""; }).filter(Boolean);
+    if (st.na[r.id]) parts.unshift("مش لازم");
     return parts.length ? `${r.l} — ${parts.join("؛ ")}` : ""; }).filter(Boolean).join("\n");
 }
 function qHTML(q, sv) {
