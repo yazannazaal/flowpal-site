@@ -46,7 +46,7 @@ fieldset.q legend{font-weight:500;margin-bottom:6px;padding:0;overflow-wrap:anyw
 .q .opt:has(input:checked){border-color:var(--teal);background:#E7F7F4}
 .q .opt input{width:18px;height:18px;margin:0;accent-color:var(--teal-ink);flex:none}
 .q .other{margin-top:2px}
-.bar{position:fixed;inset-inline:0;bottom:0;background:rgba(247,245,240,.97);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))}
+.bar{position:fixed;z-index:10;inset-inline:0;bottom:0;background:rgba(247,245,240,.97);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))}
 .bar .in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:12px}
 .bar .prog{flex:1;font-size:14px;color:var(--muted)}
 .btn{background:var(--teal-ink);color:#fff;border:0;border-radius:10px;padding:12px 22px;font:600 16px var(--f-head);cursor:pointer;min-height:48px}
@@ -54,6 +54,24 @@ fieldset.q legend{font-weight:500;margin-bottom:6px;padding:0;overflow-wrap:anyw
 .err{color:var(--err);font-size:14px;margin-top:6px}
 .done{text-align:center;padding:40px 8px}
 .done .tick{width:64px;height:64px;border-radius:50%;background:#E7F7F4;color:var(--teal-ink);font:700 34px/64px var(--f-head);margin:0 auto 14px}
+body.wide main,body.wide .bar .in,body.wide header .in{max-width:1080px}
+.q .hint{display:block}
+p.hint{margin:0 0 8px;font-size:14px;color:var(--muted)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#FCFBF8;-webkit-overflow-scrolling:touch}
+table.tt{border-collapse:collapse;width:100%;min-width:720px;font-size:15px}
+.tt th,.tt td{border-bottom:1px solid var(--line);padding:8px;vertical-align:top;text-align:start}
+.tt thead th{background:var(--soft);font:600 14px/1.4 var(--f-head);color:var(--ink-2);white-space:nowrap}
+.tt th.rh{position:sticky;inset-inline-start:0;background:#fff;z-index:1;min-width:190px;max-width:240px;font-weight:600;font-size:15px;white-space:normal;border-inline-end:1px solid var(--line)}
+.tt thead th.rh{background:var(--soft)}
+.tt th.rh small{display:block;font-weight:400;font-size:13px;color:var(--muted);line-height:1.5;margin-top:2px}
+.tt td{min-width:120px}
+.tt .i{width:100%;border:1px solid var(--line);border-radius:7px;padding:8px 9px;background:#fff;font:inherit;font-size:15px}
+.tt textarea.i{min-height:44px;resize:vertical}
+.tt .i.num{max-width:110px}
+.tt .i.hn{font-weight:600;min-width:110px}
+.adds{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.add{background:#fff;border:1px dashed var(--teal-ink);color:var(--teal-ink);border-radius:8px;padding:8px 14px;font:600 14px var(--f-head);cursor:pointer;min-height:40px}
+.add:hover{background:#E7F7F4}
 .msg{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;text-align:center;margin-top:30px}
 </style>
 </head>
@@ -61,6 +79,6 @@ fieldset.q legend{font-weight:500;margin-bottom:6px;padding:0;overflow-wrap:anyw
 <header><div class="in"><img src="/app/icons/icon-192.png" alt="" width="28" height="28"><span>FlowPal</span></div></header>
 <main id="main"><p class="muted">جارِ التحميل…</p></main>
 <div class="bar hidden" id="bar"><div class="in"><span class="prog" id="prog"></span><button class="btn" type="submit" form="qform" id="send">إرسال</button></div></div>
-<script type="module" src="./form.js?v=3"></script>
+<script type="module" src="./form.js?v=4"></script>
 </body>
 </html>
