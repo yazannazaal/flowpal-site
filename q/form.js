@@ -13,7 +13,13 @@ const main = $("#main");
 const DKEY = "fp.q." + slug;
 
 // Question types (ops/forms/build_form.py): radio, checkbox, short, long; "other" adds «غير ذلك» with a text box.
-const OTHER = "غير ذلك";
+// UI text per form.lang ("ar" default, "en" sets LTR).
+const L = {
+  ar: { other: "غير ذلك", multi: "(فيكم تختاروا أكثر من وحدة)", otherPh: "اكتبوا شو", prog: (n, m) => `جاوبتوا ${n} من ${m}`, needOne: "جاوبوا على سؤال واحد على الأقل قبل الإرسال.", sending: "جارِ الإرسال…", send: "إرسال", wait: "استنوا دقيقة وجربوا مرة ثانية.", notFound: "الرابط مش صحيح أو مسكّر.", failed: "ما انبعتت الإجابات. جربوا كمان شوي.", doneT: "وصلتنا إجاباتكم، شكراً إلكم", note: "إجاباتكم بتنحفظ على هالجهاز أول بأول، فبتقدروا تكمّلوا بعدين من نفس الرابط." },
+  en: { other: "Other", multi: "(choose all that apply)", otherPh: "Please specify", prog: (n, m) => `${n} of ${m} answered`, needOne: "Please answer at least one question before sending.", sending: "Sending…", send: "Send", wait: "Please wait a minute and try again.", notFound: "This link is not valid or has been closed.", failed: "Your answers were not sent. Please try again shortly.", doneT: "Thank you, we received your answers", note: "Your answers are saved on this device as you go, so you can finish later from the same link." },
+};
+let U = L.ar;
+let OTHER = U.other;
 // "table" type: q.cols [{k,l,t:short|long|num|sel,o?}], q.rows [{id,l,d?,ph?{k:text}}], q.head (first column title).
 // The person can add rows and columns. State per table: {c:{"row|col":text}, xr:[{id,n}], xc:[{k,n}]}.
 const T = {};
@@ -59,9 +65,9 @@ function qHTML(q, sv) {
     const picked = new Set([].concat(sv.v || []));
     const opts = [...(q.options || []), ...(q.other ? [OTHER] : [])];
     const kind = q.type === "radio" ? "radio" : "checkbox";
-    return `<fieldset class="q" data-q="${id}" data-t="${kind}"><legend>${esc(q.text)}${kind === "checkbox" ? ` <span class="hint">(فيكم تختاروا أكثر من وحدة)</span>` : ""}</legend>
+    return `<fieldset class="q" data-q="${id}" data-t="${kind}"><legend>${esc(q.text)}${kind === "checkbox" ? ` <span class="hint">${U.multi}</span>` : ""}</legend>
       ${opts.map((o, i) => `<label class="opt"><input type="${kind}" name="${id}" value="${esc(o)}" ${picked.has(o) ? "checked" : ""}><span>${esc(o)}</span></label>`).join("")}
-      ${q.other ? `<input class="i other ${picked.has(OTHER) ? "" : "hidden"}" type="text" name="${id}__other" maxlength="300" placeholder="اكتبوا شو" value="${esc(sv.o || "")}">` : ""}
+      ${q.other ? `<input class="i other ${picked.has(OTHER) ? "" : "hidden"}" type="text" name="${id}__other" maxlength="300" placeholder="${U.otherPh}" value="${esc(sv.o || "")}">` : ""}
     </fieldset>`;
   }
   if (q.type === "short") return `<div class="q" data-q="${id}" data-t="short"><label for="${id}">${esc(q.text)}</label><input class="i" type="text" id="${id}" name="${id}" maxlength="300" value="${esc(sv.v || "")}"></div>`;
@@ -102,16 +108,17 @@ async function start() {
   } catch { return fail("ما قدرنا نفتح الاستبيان. تأكدوا من الرابط أو جربوا كمان شوي."); }
   document.title = form.title + " · FlowPal";
   if (form.wide) document.body.classList.add("wide");
+  if (form.lang === "en") { U = L.en; OTHER = U.other; document.documentElement.lang = "en"; document.documentElement.dir = "ltr"; $("#send").textContent = U.send; }
   const saved = draft.get();
   const qs = form.sections.flatMap((s) => s.questions);
   main.innerHTML = `<h1>${esc(form.title)}</h1><p class="intro">${esc(form.intro)}</p>
-    <p class="note">${esc(form.note || "إجاباتكم بتنحفظ على هالجهاز أول بأول، فبتقدروا تكمّلوا بعدين من نفس الرابط.")}</p>
+    <p class="note">${esc(form.note || U.note)}</p>
     <form id="qform" novalidate>${form.sections.map((s) => `<section class="card"><h2><span class="n">${Number(s.n)}.</span>${esc(s.title)}</h2>
       ${s.questions.map((q) => qHTML(q, saved[q.id])).join("")}</section>`).join("")}
       <div class="err" id="err" role="alert"></div></form>`;
   $("#bar").classList.remove("hidden");
   const f = $("#qform");
-  const prog = () => { const n = qs.filter((q) => readQ(f, q)).length; $("#prog").textContent = `جاوبتوا ${n} من ${qs.length}`; return n; };
+  const prog = () => { const n = qs.filter((q) => readQ(f, q)).length; $("#prog").textContent = U.prog(n, qs.length); return n; };
   prog();
   const save = () => { syncT(f); const v = {}; for (const q of qs) { const r = readQ(f, q); if (r) v[q.id] = r; } draft.set(v); prog(); };
   f.addEventListener("input", save);
@@ -129,13 +136,13 @@ async function start() {
   });
   f.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (!prog()) { $("#err").textContent = "جاوبوا على سؤال واحد على الأقل قبل الإرسال."; return; }
+    if (!prog()) { $("#err").textContent = U.needOne; return; }
     const answers = {};
     for (const s of form.sections) for (const q of s.questions) {
       const r = readQ(f, q);
       if (r) answers[q.id] = q.type === "table" ? { section: s.title, q: q.text, a: tText(q, r.v), table: r.v } : { section: s.title, q: q.text, a: asText(r) };
     }
-    const btn = $("#send"); btn.disabled = true; btn.textContent = "جارِ الإرسال…"; $("#err").textContent = "";
+    const btn = $("#send"); btn.disabled = true; btn.textContent = U.sending; $("#err").textContent = "";
     try {
       const r = await fetch(`${SB_URL}/rest/v1/rpc/submit_client_form`, { method: "POST",
         headers: { "Content-Type": "application/json", apikey: SB_KEY, Authorization: "Bearer " + SB_KEY },
@@ -143,14 +150,14 @@ async function start() {
       if (!r.ok) {
         const j = await r.json().catch(() => ({}));
         const m = String(j.message || "");
-        throw new Error(m.includes("wait") ? "استنوا دقيقة وجربوا مرة ثانية." : m.includes("not found") ? "الرابط مش صحيح أو مسكّر." : "ما انبعتت الإجابات. جربوا كمان شوي.");
+        throw new Error(m.includes("wait") ? U.wait : m.includes("not found") ? U.notFound : U.failed);
       }
       draft.clear();
       $("#bar").classList.add("hidden");
-      main.innerHTML = `<div class="done"><div class="tick">✓</div><h1>وصلتنا إجاباتكم، شكراً إلكم</h1>
+      main.innerHTML = `<div class="done"><div class="tick">✓</div><h1>${esc(U.doneT)}</h1>
         <p class="intro">${esc(form.done || "رح نقراها ونبلّش نجهّز التجربة على منتجاتكم، وبنتواصل معكم قريباً.")}</p></div>`;
       scrollTo(0, 0);
-    } catch (err) { btn.disabled = false; btn.textContent = "إرسال"; $("#err").textContent = err.message || "ما انبعتت الإجابات."; }
+    } catch (err) { btn.disabled = false; btn.textContent = U.send; $("#err").textContent = err.message || "ما انبعتت الإجابات."; }
   });
 }
 start();
