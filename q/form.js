@@ -14,8 +14,44 @@ const DKEY = "fp.q." + slug;
 
 // Question types (ops/forms/build_form.py): radio, checkbox, short, long; "other" adds «غير ذلك» with a text box.
 const OTHER = "غير ذلك";
+// "table" type: q.cols [{k,l,t:short|long|num|sel,o?}], q.rows [{id,l,d?,ph?{k:text}}], q.head (first column title).
+// The person can add rows and columns. State per table: {c:{"row|col":text}, xr:[{id,n}], xc:[{k,n}]}.
+const T = {};
+const tState = (v) => ({ c: (v && v.c) || {}, xr: (v && v.xr) || [], xc: (v && v.xc) || [] });
+const TQ = {};
+function cellHTML(q, r, col, ph) {
+  const st = T[q.id], key = r + "|" + col.k, val = esc(st.c[key] || ""), a = `data-tq="${esc(q.id)}" data-cell="${esc(key)}" aria-label="${esc(col.l)}"`;
+  const pl = ph ? ` placeholder="${esc(ph)}"` : "";
+  if (col.t === "long") return `<textarea class="i" rows="2" maxlength="1500" ${a}${pl}>${val}</textarea>`;
+  if (col.t === "sel") return `<select class="i" ${a}><option value=""></option>${col.o.map((o) => `<option ${st.c[key] === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+  return `<input class="i${col.t === "num" ? " num" : ""}" ${col.t === "num" ? 'inputmode="decimal"' : ""} maxlength="300" value="${val}" ${a}${pl}>`;
+}
+function tableHTML(q) {
+  const st = T[q.id], cols = [...q.cols, ...st.xc.map((x) => ({ k: x.k, l: x.n, t: "short", x: 1 }))];
+  const head = `<tr><th class="rh">${esc(q.head || "")}</th>${cols.map((c) => c.x ? `<th><input class="i hn" maxlength="60" placeholder="اسم العمود" value="${esc(c.l)}" data-tq="${esc(q.id)}" data-xc="${esc(c.k)}"></th>` : `<th>${esc(c.l)}</th>`).join("")}</tr>`;
+  const rows = [...q.rows.map((r) => ({ ...r })), ...st.xr.map((x) => ({ id: x.id, l: x.n, x: 1 }))];
+  const body = rows.map((r) => `<tr><th class="rh">${r.x ? `<input class="i" maxlength="120" placeholder="اسم البند" value="${esc(r.l)}" data-tq="${esc(q.id)}" data-xr="${esc(r.id)}">` : `${esc(r.l)}${r.d ? `<small>${esc(r.d)}</small>` : ""}`}</th>${cols.map((c) => `<td>${cellHTML(q, r.id, c, r.ph && r.ph[c.k])}</td>`).join("")}</tr>`).join("");
+  return `<div class="tw"><table class="tt"><thead>${head}</thead><tbody>${body}</tbody></table></div>
+    <div class="adds"><button type="button" class="add" data-add="row" data-tq="${esc(q.id)}">+ إضافة بند</button><button type="button" class="add" data-add="col" data-tq="${esc(q.id)}">+ إضافة عمود</button></div>`;
+}
+function syncT(f) {
+  f.querySelectorAll("[data-tq]").forEach((el) => {
+    const st = T[el.dataset.tq]; if (!st || el.tagName === "BUTTON") return;
+    if (el.dataset.xr) { const x = st.xr.find((y) => y.id === el.dataset.xr); if (x) x.n = el.value; }
+    else if (el.dataset.xc) { const x = st.xc.find((y) => y.k === el.dataset.xc); if (x) x.n = el.value; }
+    else if (el.dataset.cell) { if (el.value.trim()) st.c[el.dataset.cell] = el.value; else delete st.c[el.dataset.cell]; }
+  });
+}
+const tFilled = (st) => Object.keys(st.c).length > 0 || st.xr.some((x) => x.n) || st.xc.some((x) => x.n);
+function tText(q, st) {
+  const cols = [...q.cols, ...st.xc.map((x) => ({ k: x.k, l: x.n || "عمود مضاف" }))];
+  const rows = [...q.rows, ...st.xr.map((x) => ({ id: x.id, l: x.n || "بند مضاف" }))];
+  return rows.map((r) => { const parts = cols.map((c) => { const v = (st.c[r.id + "|" + c.k] || "").trim(); return v ? `${c.l}: ${v}` : ""; }).filter(Boolean);
+    return parts.length ? `${r.l} — ${parts.join("؛ ")}` : ""; }).filter(Boolean).join("\n");
+}
 function qHTML(q, sv) {
   const id = esc(q.id);
+  if (q.type === "table") { TQ[q.id] = q; T[q.id] = T[q.id] || tState(sv && sv.v); return `<div class="q tq" data-q="${id}" data-t="table"><label>${esc(q.text)}</label>${q.hint ? `<p class="hint">${esc(q.hint)}</p>` : ""}<div class="tbox">${tableHTML(q)}</div></div>`; }
   sv = sv && typeof sv === "object" ? sv : { v: typeof sv === "string" ? sv : "" };
   if (q.type === "radio" || q.type === "checkbox") {
     const picked = new Set([].concat(sv.v || []));
@@ -33,6 +69,7 @@ function qHTML(q, sv) {
 function readQ(f, q) {
   const box = f.querySelector(`[data-q="${q.id}"]`);
   const t = box.dataset.t;
+  if (t === "table") { const st = T[q.id]; return st && tFilled(st) ? { v: JSON.parse(JSON.stringify(st)) } : null; }
   if (t === "radio" || t === "checkbox") {
     const vals = [...box.querySelectorAll("input[type=radio]:checked,input[type=checkbox]:checked")].map((x) => x.value);
     const oEl = box.querySelector("input.other");
@@ -62,10 +99,11 @@ async function start() {
     form = await r.json();
   } catch { return fail("ما قدرنا نفتح الاستبيان. تأكدوا من الرابط أو جربوا كمان شوي."); }
   document.title = form.title + " · FlowPal";
+  if (form.wide) document.body.classList.add("wide");
   const saved = draft.get();
   const qs = form.sections.flatMap((s) => s.questions);
   main.innerHTML = `<h1>${esc(form.title)}</h1><p class="intro">${esc(form.intro)}</p>
-    <p class="note">إجاباتكم بتنحفظ على هالجهاز أول بأول، فبتقدروا تكمّلوا بعدين من نفس الرابط.</p>
+    <p class="note">${esc(form.note || "إجاباتكم بتنحفظ على هالجهاز أول بأول، فبتقدروا تكمّلوا بعدين من نفس الرابط.")}</p>
     <form id="qform" novalidate>${form.sections.map((s) => `<section class="card"><h2><span class="n">${Number(s.n)}.</span>${esc(s.title)}</h2>
       ${s.questions.map((q) => qHTML(q, saved[q.id])).join("")}</section>`).join("")}
       <div class="err" id="err" role="alert"></div></form>`;
@@ -73,8 +111,15 @@ async function start() {
   const f = $("#qform");
   const prog = () => { const n = qs.filter((q) => readQ(f, q)).length; $("#prog").textContent = `جاوبتوا ${n} من ${qs.length}`; return n; };
   prog();
-  const save = () => { const v = {}; for (const q of qs) { const r = readQ(f, q); if (r) v[q.id] = r; } draft.set(v); prog(); };
+  const save = () => { syncT(f); const v = {}; for (const q of qs) { const r = readQ(f, q); if (r) v[q.id] = r; } draft.set(v); prog(); };
   f.addEventListener("input", save);
+  f.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-add]"); if (!b) return;
+    syncT(f); const q = TQ[b.dataset.tq], st = T[q.id], n = Date.now().toString(36);
+    if (b.dataset.add === "row") st.xr.push({ id: "x" + n, n: "" }); else st.xc.push({ k: "x" + n, n: "" });
+    b.closest(".q").querySelector(".tbox").innerHTML = tableHTML(q); save();
+    const box = b.closest(".q") || document; const inp = [...f.querySelectorAll(`[data-tq="${q.id}"][data-${b.dataset.add === "row" ? "xr" : "xc"}]`)].pop(); if (inp) inp.focus();
+  });
   f.addEventListener("change", (e) => {
     const box = e.target.closest("fieldset[data-q]");
     if (box) { const o = box.querySelector("input.other"); if (o) { const on = !!box.querySelector(`input[value="${OTHER}"]:checked`); o.classList.toggle("hidden", !on); if (on && e.target.value === OTHER) o.focus(); } }
@@ -86,7 +131,7 @@ async function start() {
     const answers = {};
     for (const s of form.sections) for (const q of s.questions) {
       const r = readQ(f, q);
-      if (r) answers[q.id] = { section: s.title, q: q.text, a: asText(r) };
+      if (r) answers[q.id] = q.type === "table" ? { section: s.title, q: q.text, a: tText(q, r.v), table: r.v } : { section: s.title, q: q.text, a: asText(r) };
     }
     const btn = $("#send"); btn.disabled = true; btn.textContent = "جارِ الإرسال…"; $("#err").textContent = "";
     try {
@@ -101,7 +146,7 @@ async function start() {
       draft.clear();
       $("#bar").classList.add("hidden");
       main.innerHTML = `<div class="done"><div class="tick">✓</div><h1>وصلتنا إجاباتكم، شكراً إلكم</h1>
-        <p class="intro">رح نقراها ونبلّش نجهّز التجربة على منتجاتكم، وبنتواصل معكم قريباً.</p></div>`;
+        <p class="intro">${esc(form.done || "رح نقراها ونبلّش نجهّز التجربة على منتجاتكم، وبنتواصل معكم قريباً.")}</p></div>`;
       scrollTo(0, 0);
     } catch (err) { btn.disabled = false; btn.textContent = "إرسال"; $("#err").textContent = err.message || "ما انبعتت الإجابات."; }
   });
