@@ -1,0 +1,116 @@
+{
+ "slug": "tech-partner",
+ "lang": "en",
+ "title": "FlowPal technical partner: pricing",
+ "intro": "Thanks for your interest in working with FlowPal. This short form helps us understand your pricing. It uses one reference project so all answers are comparable: an AI customer-service assistant for an online store, replying on Instagram, Facebook Messenger and WhatsApp. It includes n8n workflows, a product catalog synced from the store's website (about 750 products), AI replies with product and price search, image matching and voice notes, order capture, handover to a human agent, a Supabase database and a web dashboard (conversations, orders, products, stats). Leave anything you're unsure about empty; you can send the form with some questions unanswered.",
+ "done": "We'll review your answers and get back to you soon.",
+ "sections": [
+  {
+   "n": 1,
+   "title": "About you",
+   "questions": [
+    {
+     "id": "p1",
+     "type": "short",
+     "text": "Name, country, and a link to your profile or portfolio"
+    },
+    {
+     "id": "p2",
+     "type": "checkbox",
+     "text": "Which of these have you built for clients?",
+     "options": [
+      "n8n workflows",
+      "AI chatbots (OpenAI or similar)",
+      "Instagram / Messenger API (Meta)",
+      "WhatsApp Business API",
+      "Supabase / Postgres",
+      "Web dashboards (React / Next.js)"
+     ],
+     "other": true
+    },
+    {
+     "id": "p3",
+     "type": "short",
+     "text": "A link or short description of your most similar project"
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "title": "Pricing for the reference project",
+   "questions": [
+    {
+     "id": "p4",
+     "type": "short",
+     "text": "Fixed price for the full reference project (USD)"
+    },
+    {
+     "id": "p5",
+     "type": "checkbox",
+     "text": "What does that price include?",
+     "options": [
+      "Testing before delivery",
+      "Bug fixes after delivery",
+      "Documentation",
+      "Handover call / training"
+     ],
+     "other": true
+    },
+    {
+     "id": "p6",
+     "type": "radio",
+     "text": "Free support period after delivery",
+     "options": [
+      "2 weeks",
+      "1 month",
+      "2 months"
+     ],
+     "other": true
+    },
+    {
+     "id": "p7",
+     "type": "radio",
+     "text": "Delivery time",
+     "options": [
+      "2 weeks",
+      "3-4 weeks",
+      "5-8 weeks"
+     ],
+     "other": true
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "title": "Ongoing work and payment",
+   "questions": [
+    {
+     "id": "p8",
+     "type": "short",
+     "text": "Monthly maintenance fee per client after the support period (USD), and what it covers"
+    },
+    {
+     "id": "p9",
+     "type": "short",
+     "text": "Hourly rate for new features or changes (USD)"
+    },
+    {
+     "id": "p10",
+     "type": "radio",
+     "text": "Preferred payment terms",
+     "options": [
+      "50% upfront, 50% on delivery",
+      "30% / 40% / 30% by milestone",
+      "100% on delivery"
+     ],
+     "other": true
+    },
+    {
+     "id": "p11",
+     "type": "long",
+     "text": "Anything else we should know"
+    }
+   ]
+  }
+ ]
+}
