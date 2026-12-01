@@ -3,7 +3,7 @@
 // - Never touches Supabase or any other origin: data is always live and never stored here.
 // - Never precaches modules/*.js, shared/*.js (code shared by some modules) or studio/ (the content editor and its brand templates). A module file is cached only after this person opened it (runtime),
 //   and logout deletes every hub-* cache.
-const VERSION = "v7";
+const VERSION = "v8";
 const SHELL_CACHE = `hub-shell-${VERSION}`;
 const MOD_CACHE = `hub-modules-${VERSION}`;
 const OFFLINE_URL = "./offline.html";
@@ -54,4 +54,27 @@ self.addEventListener("fetch", (event) => {
   if (rel.startsWith("modules/") || rel.startsWith("shared/") || rel.startsWith("studio/")) { event.respondWith(networkFirst(request, MOD_CACHE)); return; }
   if (rel.startsWith("demo/")) return;                       // demo data: never cached
   event.respondWith(networkFirst(request, SHELL_CACHE));
+});
+
+// Phone notifications (sent by the Edge Function hub-send-push). Payload: { title, body, url: "#/route", tag }.
+self.addEventListener("push", (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch { d = { title: "Flowpal", body: event.data ? event.data.text() : "" }; }
+  event.waitUntil(self.registration.showNotification(d.title || "Flowpal", {
+    body: d.body || "", tag: d.tag || undefined, lang: "ar", dir: "rtl",
+    icon: "./icons/icon-192.png", badge: "./icons/icon-192.png", data: { url: typeof d.url === "string" && d.url.startsWith("#/") ? d.url : "#/" },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const hash = (event.notification.data && event.notification.data.url) || "#/";
+  const target = new URL("./" + hash, self.registration.scope).href;
+  event.waitUntil((async () => {
+    const all = await clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const c of all) {
+      if (c.url.startsWith(self.registration.scope)) { await c.focus(); if ("navigate" in c) { try { await c.navigate(target); } catch { /* ignore */ } } return; }
+    }
+    await clients.openWindow(target);
+  })());
 });
