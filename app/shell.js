@@ -305,7 +305,7 @@ async function logout() {
 
 /* ---------- phone notifications (Web Push) ---------- */
 // The VAPID public key is set at activation (ops/hub/PUSH.md in the internal repo). While it is empty the section stays hidden.
-const PUSH_PUBLIC_KEY = "";
+const PUSH_PUBLIC_KEY = "BK0os08DqBmcLDSQ-m1en-O6ihkd-IZf_J0a1fuKhXrxAX2FtLdbUZFCLKoxAacCa-Wey33ZrkB2gZSv8-RzRBI";
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const isStandalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const pushSupported = () => !!PUSH_PUBLIC_KEY && !DEMO && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
