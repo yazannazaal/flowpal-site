@@ -292,6 +292,7 @@ async function clearDeviceData() {
 
 async function logout() {
   $("#acctDlg").open && $("#acctDlg").close();
+  if (pushSupported()) await pushUnsubscribe();      // this phone must stop getting the previous person's notifications
   await auth.signOut();
   await clearDeviceData();
   // Full reload: no module code or data stays in memory for the next person on this phone.
@@ -302,9 +303,65 @@ async function logout() {
   location.reload();
 }
 
+/* ---------- phone notifications (Web Push) ---------- */
+// The VAPID public key is set at activation (ops/hub/PUSH.md in the internal repo). While it is empty the section stays hidden.
+const PUSH_PUBLIC_KEY = "BK0os08DqBmcLDSQ-m1en-O6ihkd-IZf_J0a1fuKhXrxAX2FtLdbUZFCLKoxAacCa-Wey33ZrkB2gZSv8-RzRBI";
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isStandalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const pushSupported = () => !!PUSH_PUBLIC_KEY && !DEMO && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+function b64ToBytes(b64) {
+  const pad = "=".repeat((4 - (b64.length % 4)) % 4);
+  const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+const bytesToB64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+async function pushSub() { const reg = await navigator.serviceWorker.ready; return reg.pushManager.getSubscription(); }
+async function pushRefresh() {
+  const box = $("#pushBox");
+  if (!pushSupported() && !(PUSH_PUBLIC_KEY && isIOS && !isStandalone)) { box.classList.add("hidden"); return; }
+  box.classList.remove("hidden");
+  const btn = $("#pushBtn"), msg = $("#pushMsg");
+  if (isIOS && !isStandalone) {
+    btn.classList.add("hidden");
+    msg.textContent = "للإشعارات على الآيفون: افتحي التطبيق من أيقونته على الشاشة الرئيسية (مشاركة ثم إضافة إلى الشاشة الرئيسية)، وبعدها فعّلي الإشعارات من هون.";
+    return;
+  }
+  btn.classList.remove("hidden");
+  if (Notification.permission === "denied") { btn.classList.add("hidden"); msg.textContent = "الإشعارات محظورة لهذا التطبيق من إعدادات الجهاز. فعّليها من هناك ثم ارجعي لهون."; return; }
+  const sub = await pushSub().catch(() => null);
+  btn.textContent = sub ? "إيقاف الإشعارات على هذا الجهاز" : "تفعيل الإشعارات";
+  msg.textContent = sub ? "الإشعارات شغّالة على هذا الجهاز." : "بيوصلك إشعار على الجهاز لما يجي شي بحاجة لك.";
+}
+async function pushUnsubscribe() {
+  const sub = await pushSub().catch(() => null);
+  if (!sub) return;
+  try { await auth.sb.rpc("hub_push_unsubscribe", { p_endpoint: sub.endpoint }); } catch { /* ignore */ }
+  try { await sub.unsubscribe(); } catch { /* ignore */ }
+}
+async function pushToggle() {
+  const btn = $("#pushBtn"); btn.disabled = true;
+  try {
+    const sub = await pushSub();
+    if (sub) { await pushUnsubscribe(); toast("انوقفت الإشعارات على هذا الجهاز"); }
+    else {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") { toast("ما انسمح بالإشعارات"); }
+      else {
+        const reg = await navigator.serviceWorker.ready;
+        const s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(PUSH_PUBLIC_KEY) });
+        const { error } = await auth.sb.rpc("hub_push_subscribe", { p_endpoint: s.endpoint, p_p256dh: bytesToB64(s.getKey("p256dh")), p_auth: bytesToB64(s.getKey("auth")), p_user_agent: navigator.userAgent });
+        if (error) { await s.unsubscribe().catch(() => {}); throw error; }
+        toast("تفعّلت الإشعارات");
+      }
+    }
+  } catch (err) { toast("تعذّر: " + errText(err)); }
+  btn.disabled = false; pushRefresh();
+}
+$("#pushBtn").addEventListener("click", pushToggle);
+
 /* ---------- account dialog ---------- */
 const dlg = $("#acctDlg");
-$("#btnAcct").addEventListener("click", () => { $("#pwForm").reset(); $("#pwErr").textContent = ""; dlg.showModal(); });
+$("#btnAcct").addEventListener("click", () => { $("#pwForm").reset(); $("#pwErr").textContent = ""; dlg.showModal(); pushRefresh(); });
 $("#acctClose").addEventListener("click", () => dlg.close());
 $("#btnOut").addEventListener("click", () => logout());
 $("#pwForm").addEventListener("submit", async (e) => {
