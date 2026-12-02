@@ -4,6 +4,8 @@
 // The open thread polls every 6 s while it is the current page. ?demo: in-memory messages, no agent.
 import { $, esc, fmtDT, useStyle, ok, toast, errText } from "../lib.js";
 
+// links in a message (photos / videos from the team) open in a new tab; the text is escaped first
+const linkify = (h) => h.replace(/https:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u.length > 40 ? u.slice(0, 38) + "…" : u}</a>`);
 const NAME = { omar: "عمر", salma: "سلمى" };
 const ROLE = { omar: "المتاجر والعملاء", salma: "المحتوى" };
 
@@ -82,7 +84,7 @@ async function openThread(ctx, el, api, thread) {
       const mine = m.sender !== thread;
       const d = document.createElement("div");
       d.className = "ch-m " + (mine ? "me" : "them");
-      d.innerHTML = `${esc(m.body)}<small>${esc(fmtDT(m.at))}</small>`;
+      d.innerHTML = `${linkify(esc(m.body))}<small>${esc(fmtDT(m.at))}</small>`;
       box.appendChild(d);
     }
     if (stick) box.scrollTop = box.scrollHeight;
