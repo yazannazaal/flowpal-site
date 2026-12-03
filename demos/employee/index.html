@@ -144,7 +144,8 @@ function addBot(k, r) {
   if (r.order_confirmed) sys(k, "✅ بالنظام الكامل الطلب بيوصل فورًا للوحة التحكم مع تنبيه لموظفينك.");
   if (r.handover) sys(k, "👤 بالنظام الكامل المحادثة بتتحوّل لموظف من المحل مع تنبيه.");
   s.quick.replaceChildren();
-  for (const q of (r.quick_replies || []).slice(0, 3)) {
+  const base = (r.quick_replies && r.quick_replies.length) ? r.quick_replies : (r.order_confirmed ? ["بدي أطلب شي ثاني", "قديش التوصيل؟"] : ["شو عندكم؟", "قديش التوصيل؟", "بدي أطلب", "بدي أحكي مع موظف"]);
+  for (const q of base.slice(0, 4)) {
     const b = document.createElement("button"); b.type = "button"; b.textContent = q; b.onclick = () => send(k, q); s.quick.append(b);
   }
   s.th.scrollTop = s.th.scrollHeight;
