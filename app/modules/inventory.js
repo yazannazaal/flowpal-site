@@ -34,7 +34,8 @@ const CSS = `
 
 const PRODUCT = { ai: "موظف ذكي", store: "متجر إلكتروني" };
 const PRODUCT_HINT = { ai: "متاجر عندها إعلانات ومراسلات (يطلبوا موظف ذكي)", store: "محلات على السوشال بدون موقع (يطلبوا متجر)" };
-const STATE = { available: "جاهز", held: "يحتاج مراجعة", used: "استُخدم", review: "مكرر محتمل", rejected: "مستبعد" };
+const STATE_ORDER = ["available", "held", "review", "rejected", "used", "all"];
+const STATE = { available: "جاهز", held: "ناقص بيانات", used: "استُخدم", review: "مكرر محتمل", rejected: "مستبعد" };
 const GOV = { Hebron: "الخليل", Nablus: "نابلس", "Ramallah & Al-Bireh": "رام الله والبيرة", Ramallah: "رام الله", Jenin: "جنين", Tulkarm: "طولكرم", Bethlehem: "بيت لحم", Qalqilya: "قلقيلية", Salfit: "سلفيت", Tubas: "طوباس", Jericho: "أريحا", Jerusalem: "القدس" };
 const gov = (g) => GOV[g] || g;
 const VOL = { low: 1, mid: 2, high: 3 };
@@ -99,7 +100,7 @@ export async function mount(ctx) {
     const lvl = pct < 30 ? "low" : pct < 70 ? "mid" : "ok";
     const perProduct = ["ai", "store"].map((p) => {
       const c = countBy(inCrit.filter((i) => i.p === p));
-      return `<div class="iv-prod"><span>${PRODUCT[p]}</span><b>${c.available}</b><span>جاهز · ${c.held} يحتاج مراجعة · ${c.used} استُخدم</span><br><span class="muted">${PRODUCT_HINT[p]}</span></div>`;
+      return `<div class="iv-prod"><span>${PRODUCT[p]}</span><b>${c.available}</b><span>جاهز · ${c.held} ناقص بيانات · ${c.used} استُخدم</span><br><span class="muted">${PRODUCT_HINT[p]}</span></div>`;
     }).join("");
 
     const listAll = inCrit.filter((i) => (ui.product === "all" || i.p === ui.product) && (ui.state === "all" || i.s === ui.state));
@@ -115,7 +116,7 @@ export async function mount(ctx) {
             <div class="iv-tank" role="img" aria-label="المخزون الجاهز ${pct}%"><div class="iv-fill ${lvl}" style="height:${pct}%"></div><div class="iv-pct">${pct}%</div></div>
             <div class="iv-info">
               <div class="iv-big">${ready} <small>متجر جاهز للتواصل من هدف ${target}</small></div>
-              <div class="iv-legend"><span><b>${cnt.held}</b> يحتاج مراجعة</span><span><b>${cnt.used}</b> استُخدم</span></div>
+              <div class="iv-legend"><span><b>${cnt.held}</b> ناقص بيانات</span><span><b>${cnt.used}</b> استُخدم</span></div>
               <p class="muted small" style="margin:0">المعايير الحالية: ${esc(critSummary(draft))}</p>
               ${data.note ? `<p class="muted small" style="margin:8px 0 0">${esc(data.note)}</p>` : ""}
               <div class="iv-actions">
@@ -127,7 +128,7 @@ export async function mount(ctx) {
           </div>
         </section>
         <section class="panel"><h2 style="font-size:16px;margin:0 0 10px">شو عنا لكل منتج</h2><div class="iv-grid">${perProduct}</div>
-          <p class="muted small" style="margin:10px 0 0">«جاهز» = راجعه عمر وبيطابق المعايير. «يحتاج مراجعة» = لقيته ريم بس لسا ما تأكدنا إنه بيطابق (مثلاً ممكن جملة أو فرع). «استُخدم» = صار عند عمر ودانيا.</p></section>
+          <p class="muted small" style="margin:10px 0 0">«جاهز» = راجعه عمر وبيطابق المعايير. «ناقص بيانات» = ريم بدها تكمل معلومة (مدينة، رقم...). «يحتاج مراجعة» = بدو قرار من يزن. «مستبعد» = ما بينطبق عليه المعايير. «استُخدم» = صار عند عمر ودانيا.</p></section>
       </div>
 
       <section class="panel" style="margin-bottom:14px">
@@ -152,7 +153,7 @@ export async function mount(ctx) {
       </section>
 
       <div class="filters" role="group" aria-label="الحالة">
-        ${["available", "held", "used", "all"].map((s) => `<button class="fbtn" type="button" data-st="${s}" aria-pressed="${ui.state === s}">${s === "all" ? "الكل" : STATE[s]}</button>`).join("")}
+        ${STATE_ORDER.map((s) => `<button class="fbtn" type="button" data-st="${s}" aria-pressed="${ui.state === s}">${s === "all" ? "الكل" : STATE[s]}</button>`).join("")}
         <span style="flex:1"></span>
         ${["all", "ai", "store"].map((p) => `<button class="fbtn" type="button" data-pr="${p}" aria-pressed="${ui.product === p}">${p === "all" ? "كل المنتجات" : PRODUCT[p]}</button>`).join("")}
       </div>
@@ -160,7 +161,8 @@ export async function mount(ctx) {
         <div class="iv-meta"><span class="chip iv-s-${esc(i.s)}">${esc(STATE[i.s] || i.s)}</span><span class="chip">${esc(PRODUCT[i.p] || "")}</span>
         ${i.g ? `<span class="chip">${esc(gov(i.g))}</span>` : ""}${i.c ? `<span class="chip">${esc(i.c)}</span>` : ""}
         ${i.site ? `<span class="chip">موقع${i.pl ? " · " + esc(i.pl) : ""}</span>` : ""}${i.wa ? `<span class="chip">واتساب</span>` : ""}${i.ig ? `<span class="chip">إنستغرام</span>` : ""}${i.fb ? `<span class="chip">فيسبوك</span>` : ""}
-        ${i.ads ? `<span class="chip">${i.ads} إعلان</span>` : ""}${i.v ? `<span class="chip">رسائل ${esc(VOL_T[i.v] || i.v)}</span>` : ""}</div></li>`).join("")}</ul>
+        ${i.ads ? `<span class="chip">${i.ads} إعلان</span>` : ""}${i.v ? `<span class="chip">رسائل ${esc(VOL_T[i.v] || i.v)}</span>` : ""}</div>
+        ${i.s === "review" && i.q ? `<p class="small" style="margin:6px 0 0"><b>السؤال:</b> ${esc(i.q)}</p>` : ""}${(i.s === "rejected" || i.s === "held") && i.why ? `<p class="small muted" style="margin:6px 0 0">${i.s === "rejected" ? "سبب الاستبعاد" : "الناقص"}: ${esc(i.why)}</p>` : ""}</li>`).join("")}</ul>
         ${listAll.length > shown.length ? `<p style="text-align:center"><button class="btn-line" type="button" id="ivMore">عرض أكثر (${listAll.length - shown.length})</button></p>` : ""}`
         : `<div class="empty">ما في متاجر بهالفلاتر.</div>`}`;
 
