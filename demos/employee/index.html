@@ -1,172 +1,477 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex, nofollow">
-<title>الموظف الذكي · تجربة Flowpal</title>
-<link rel="icon" href="/assets/flowpal-mark-color.svg">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>الموظف الذكي · تجربة حية | Flowpal</title>
 <style>
-:root{--page:#f4f5f7;--ink:#111418;--muted:#5f6672;--line:#e3e6ea;--surface:#fff;--font:system-ui,-apple-system,"Segoe UI",Tahoma,"Noto Sans Arabic",sans-serif}
-@media (prefers-color-scheme:dark){:root{--page:#0f1214;--ink:#eceff2;--muted:#9aa3ad;--line:#262b30;--surface:#181c20}}
-*{box-sizing:border-box}html,body{margin:0}
-body{min-height:100dvh;background:var(--page);color:var(--ink);font-family:var(--font);line-height:1.6}
-.wrap{max-width:520px;margin:0 auto;padding:20px 16px calc(24px + env(safe-area-inset-bottom))}
-.top{text-align:center;margin-bottom:14px}
-.top img{height:22px}
-.top h1{font-size:20px;margin:10px 0 4px}
-.top p{margin:0;color:var(--muted);font-size:14px}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:5px;margin:14px 0}
-.tabs button{font:inherit;font-size:14px;font-weight:600;border:0;border-radius:10px;padding:9px 4px;background:none;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
-.tabs button svg{width:18px;height:18px}
-.tabs button[aria-selected=true]{background:var(--ink);color:var(--page)}
-.phone{border:1px solid var(--line);border-radius:22px;overflow:hidden;background:var(--surface);display:flex;flex-direction:column;height:min(640px,calc(100dvh - 250px));min-height:430px;box-shadow:0 8px 30px rgba(0,0,0,.08)}
-.bar{display:flex;align-items:center;gap:10px;padding:10px 14px;color:#fff;flex-shrink:0}
-.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:rgba(255,255,255,.25);flex-shrink:0}
-.bar b{display:block;font-size:15px;line-height:1.2}.bar small{font-size:11px;opacity:.85}
-.thread{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:6px}
-.row{display:flex;flex-direction:column;max-width:84%;gap:6px}
-.row.me{align-self:flex-start}.row.bot{align-self:flex-end}
-.b{white-space:pre-wrap;padding:8px 12px;font-size:15px;word-break:break-word}
-.t{font-size:10px;opacity:.65;margin-top:2px;text-align:end}
-.cards{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
-.pc{flex:0 0 150px;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:13px;background:var(--surface)}
-.pc .ph{height:84px;display:grid;place-items:center;font-size:34px;background:var(--page)}
-.pc div.i{padding:7px 8px}.pc .pr{font-weight:700}
-.quick{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 8px}
-.quick button{font:inherit;font-size:13px;border-radius:999px;padding:5px 12px;background:var(--surface);cursor:pointer}
-.typing{font-size:12px;color:var(--muted);align-self:flex-end;padding:2px 6px}
-form{display:flex;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--surface);flex-shrink:0}
-form input{flex:1;min-width:0;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:999px;padding:9px 14px;background:var(--page);color:var(--ink)}
-form button{font:inherit;font-weight:700;border:0;border-radius:999px;color:#fff;padding:0 16px;cursor:pointer}
-.note{font-size:12px;color:var(--muted);margin:8px 2px 0}
-.sys{align-self:center;font-size:12px;color:var(--muted);background:var(--page);border:1px dashed var(--line);border-radius:10px;padding:4px 10px;text-align:center}
-.foot{margin-top:16px;font-size:13px;color:var(--muted);text-align:center;border-top:1px solid var(--line);padding-top:14px}
-/* WhatsApp */
-.wa .bar{background:#075e54}.wa .thread{background:#efeae2}
-.wa .me .b{background:#d9fdd3;color:#111;border-radius:10px 10px 10px 2px}
-.wa .bot .b{background:#fff;color:#111;border-radius:10px 10px 2px 10px}
-.wa .t{color:#555}.wa .quick button{border:1px solid #075e54;color:#075e54}.wa form button{background:#128c7e}.wa .pc{background:#fff;color:#111}.wa .pc .ph{background:#f0f0f0}
-/* Instagram */
-.ig .bar{background:#fff;color:#111;border-bottom:1px solid var(--line)}.ig .av{background:linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7);color:#fff}
-.ig .thread{background:#fff}
-.ig .me .b{background:linear-gradient(135deg,#7c3aed,#c026d3);color:#fff;border-radius:20px}
-.ig .bot .b{background:#efefef;color:#111;border-radius:20px}
-.ig .quick button{border:1px solid #c7c7c7;color:#111;background:#fff}.ig form{background:#fff}.ig form button{background:#0095f6}.ig .pc{background:#fff;color:#111}.ig .pc .ph{background:#f3f3f3}.ig form input{background:#f3f3f3;color:#111}
-/* Messenger */
-.ms .bar{background:#fff;color:#111;border-bottom:1px solid var(--line)}.ms .av{background:linear-gradient(135deg,#0099ff,#a033ff);color:#fff}
-.ms .thread{background:#fff}
-.ms .me .b{background:linear-gradient(135deg,#0099ff,#0a7cff);color:#fff;border-radius:18px}
-.ms .bot .b{background:#f0f0f0;color:#111;border-radius:18px}
-.ms .quick button{border:1px solid #0a7cff;color:#0a7cff;background:#fff}.ms form{background:#fff}.ms form button{background:#0a7cff}.ms .pc{background:#fff;color:#111}.ms .pc .ph{background:#f3f3f3}.ms form input{background:#f0f0f0;color:#111}
-.ig .t,.ms .t{color:#777}.ig .me .t,.ms .me .t{color:rgba(255,255,255,.8)}
+  :root {
+    --page: #eef0f3;
+    --surface: #ffffff;
+    --ink: #050505;
+    --muted: #65676b;
+    --line: #e4e6eb;
+    --bot-bubble: #f0f0f0;
+    --user-bubble: #0a7cff;
+    --user-ink: #ffffff;
+    --accent: #0a7cff;
+    --chip-ink: #0a7cff;
+    --font: "Segoe UI", Tahoma, "Noto Sans Arabic", system-ui, sans-serif;
+  }
+  /* Instagram-style colours */
+  body.ig {
+    --user-bubble: linear-gradient(135deg, #7638fa 0%, #d300c5 55%, #ff0069 100%);
+    --accent: #7638fa;
+    --chip-ink: #262626;
+    --bot-bubble: #efefef;
+  }
+  /* WhatsApp-style colours */
+  body.wa {
+    --page: #e9e4db;
+    --user-bubble: #d9fdd3;
+    --user-ink: #111b21;
+    --accent: #008069;
+    --chip-ink: #008069;
+    --bot-bubble: #ffffff;
+  }
+  body.wa .phone { background: #efeae2; }
+  body.wa header.chat-head { background: #008069; color: #fff; border-bottom: 0; }
+  body.wa header.chat-head .who span { color: #d6f1ea; }
+  body.wa .icon-btn { color: #fff; }
+  body.wa .avatar { background: #fff; color: #008069; }
+  body.wa .quick, body.wa form.composer { background: #f0f2f5; }
+  body.wa form.composer input { background: #fff; }
+  .intro { width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; font-size: 13px; line-height: 1.6; color: var(--ink); }
+  .intro b { font-size: 14px; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px max(12px, env(safe-area-inset-left)) 16px max(12px, env(safe-area-inset-right));
+    gap: 12px;
+  }
+  .topbar { width: 100%; max-width: 420px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+  .note { font-size: 13px; color: var(--muted); }
+  .switch { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .switch button { border: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 999px; cursor: pointer; color: var(--muted); min-height: 36px; }
+  .switch button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+  .phone {
+    width: 100%;
+    max-width: 420px;
+    height: min(820px, calc(100dvh - 110px));
+    min-height: 520px;
+    background: var(--surface);
+    border-radius: 28px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.04);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header.chat-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; background: #1b1b1b; color: #f1c35b; display: grid; place-items: center; font-weight: 800; flex-shrink: 0; }
+  body.ig .avatar { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #d300c5; }
+  .who { flex: 1; min-width: 0; }
+  .who b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .who span { font-size: 12px; color: var(--muted); }
+  .icon-btn { border: 0; background: transparent; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; color: var(--accent); display: grid; place-items: center; }
+  .icon-btn:hover { background: #f2f2f2; }
+
+  .thread { flex: 1; overflow-y: auto; padding: 14px 12px; display: flex; flex-direction: column; gap: 6px; scroll-behavior: smooth; }
+  .row { display: flex; flex-direction: column; gap: 6px; }
+  /* Arabic chat apps mirror the layout: your own messages on the left, the store's on the right */
+  .row.user { align-items: flex-end; }
+  .row.bot { align-items: flex-start; }
+  .bubble { max-width: 78%; padding: 9px 13px; border-radius: 18px; font-size: 15px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+  .row.bot .bubble { background: var(--bot-bubble); color: var(--ink); }
+  .row.user .bubble { background: var(--user-bubble); color: var(--user-ink); }
+
+  .cards { display: flex; gap: 8px; overflow-x: auto; max-width: 100%; padding: 2px 2px 6px; scroll-snap-type: x mandatory; align-self: stretch; }
+  .card { flex: 0 0 220px; scroll-snap-align: start; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--surface); display: flex; flex-direction: column; }
+  .photo { width: 160px; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 18px; background: #f4f4f4; display: block; }
+  .card img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; background: #f4f4f4; display: block; }
+  .card .no-img { width: 100%; aspect-ratio: 1 / 1; background: #f0f0f0; }
+  .card .body { padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; flex: 1; }
+  .card .name { font-weight: 700; font-size: 14px; line-height: 1.4; }
+  .card .price { font-size: 14px; }
+  .card .price s { color: var(--muted); font-size: 12px; margin-inline-start: 6px; }
+  .card .reason { font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .card .actions { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+  .card .actions button, .card .actions a {
+    font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); background: transparent; border: 0;
+    border-top: 1px solid var(--line); min-height: 42px; cursor: pointer; text-decoration: none; display: grid; place-items: center;
+  }
+  .card .actions > :first-child { border-top: 0; }
+  .cart-note { font-size: 12px; color: var(--muted); }
+
+  .typing { display: inline-flex; gap: 4px; padding: 12px 14px; background: var(--bot-bubble); border-radius: 18px; }
+  .typing i { width: 7px; height: 7px; border-radius: 50%; background: #9a9a9a; animation: blink 1.2s infinite; }
+  .typing i:nth-child(2) { animation-delay: 0.2s; }
+  .typing i:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: 0.3; } 40% { opacity: 1; } }
+
+  .quick { display: flex; gap: 6px; overflow-x: auto; padding: 6px 12px 2px; }
+  .quick:empty { display: none; }
+  .quick button { flex-shrink: 0; font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--chip-ink); border-radius: 999px; padding: 8px 14px; cursor: pointer; min-height: 38px; }
+  body:not(.ig) .quick button { border-color: var(--accent); }
+
+  form.composer { display: flex; gap: 8px; align-items: center; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
+  form.composer input { flex: 1; min-width: 0; border: 0; background: #f0f2f5; border-radius: 999px; padding: 11px 16px; font: inherit; font-size: 15px; outline-offset: 2px; }
+  form.composer button { border: 0; background: transparent; color: var(--accent); font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; min-height: 44px; padding: 0 6px; }
+  form.composer button:disabled, form.composer input:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .banner { margin: 0 12px; padding: 10px 12px; border-radius: 12px; background: #fff8e1; color: #6b4e00; font-size: 13px; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .banner button { font: inherit; font-size: 13px; font-weight: 700; border: 0; border-radius: 999px; background: #6b4e00; color: #fff; padding: 7px 12px; cursor: pointer; }
+  .error { align-self: center; font-size: 12px; color: #b3261e; background: #fdecea; padding: 6px 10px; border-radius: 10px; }
+
+  dialog { border: 0; border-radius: 16px; padding: 20px; max-width: 380px; width: calc(100% - 32px); }
+  dialog::backdrop { background: rgba(0, 0, 0, 0.35); }
+  dialog label { display: block; font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+  dialog input { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 14px; direction: ltr; }
+  dialog p { font-size: 13px; color: var(--muted); line-height: 1.6; }
+  dialog .row-btns { display: flex; gap: 8px; justify-content: flex-start; margin-top: 14px; }
+  dialog button { font: inherit; font-weight: 700; border-radius: 10px; padding: 9px 16px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  dialog button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  :focus-visible { outline: 3px solid #8ab4ff; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .typing i { animation: none; } .thread { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
-<main class="wrap">
-  <div class="top">
-    <img src="/assets/flowpal-lockup-color.svg" alt="Flowpal">
-    <h1>جرّب الموظف الذكي</h1>
-    <p>هاد النظام تم تصميمه لأحد عملاء Flowpal. اختار القناة واحكي معه كأنك زبون.</p>
+  <div class="intro"><b>الموظف الذكي من Flowpal · تجربة حية</b><br>هاد النظام مصمّم لأحد عملاء شركتنا، وهاي نسخة تجريبية منه شغّالة فعليًا. اكتب أي رسالة كأنك زبون. اختار أي تطبيق بدك تشوف شكل المحادثة عليه.</div>
+  <div class="topbar">
+    <span class="note">شكل المحادثة على:</span>
+    <div class="switch" role="group" aria-label="شكل التطبيق">
+      <button type="button" data-skin="wa" aria-pressed="true">واتساب</button>
+      <button type="button" data-skin="ig" aria-pressed="false">إنستغرام</button>
+      <button type="button" data-skin="messenger" aria-pressed="false">ماسنجر</button>
+    </div>
   </div>
-  <div class="tabs" role="tablist" id="tabs"></div>
-  <div class="phone" id="phone"></div>
-  <p class="note">المحادثة حقيقية مع النظام: بيفهم، بيجاوب عن المنتجات والتوصيل، وبيجهّز الطلب. الشكل بيتغيّر حسب القناة، والنظام نفسه واحد.</p>
-  <div class="foot">بالنسخة الكاملة النظام بيشتغل على حساباتك الحقيقية 24 ساعة، والطلبات بتوصل لموظفينك مع تنبيه.</div>
-</main>
-<script>
-const API = "https://n8n-ffs0.srv1955533.hstgr.cloud/webhook/flowpal-demo-store-chat";
-const ICON = {
-  wa: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.3.4c-.1.2-.3.4-.1.7.2.3.8 1.3 1.8 2.1 1.2 1 2.2 1.4 2.5 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.6.3.1.2.1.8-.1 1.4z"/></svg>',
-  ig: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>',
-  ms: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.5 2 2 6.2 2 11.5c0 2.9 1.3 5.4 3.4 7.1V22l3.1-1.7c1 .3 2.2.4 3.5.4 5.5 0 10-4.2 10-9.5S17.500 2 12 2zm1 12.8-2.6-2.7-5 2.7 5.500-5.800 2.600 2.700 5-2.700-5.500 5.800z"/></svg>'
-};
-const CH = {
-  wa: { name: "واتساب", sub: "متصل الآن", cls: "wa" },
-  ig: { name: "إنستغرام", sub: "رسائل مباشرة", cls: "ig" },
-  ms: { name: "مسنجر", sub: "نشط الآن", cls: "ms" }
-};
-const state = {};   // per channel: {sessionId, el nodes, started}
-let cur = "wa", cfg = null;
-const $ = (s) => document.querySelector(s);
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const fmt = () => new Date().toLocaleTimeString("ar", { hour: "2-digit", minute: "2-digit" });
 
-function buildTabs() {
-  const t = $("#tabs");
-  for (const k of Object.keys(CH)) {
-    const b = document.createElement("button");
-    b.type = "button"; b.setAttribute("role", "tab"); b.dataset.k = k;
-    b.innerHTML = ICON[k] + CH[k].name;
-    b.onclick = () => show(k);
-    t.append(b);
+  <main class="phone">
+    <header class="chat-head">
+      <div class="avatar" aria-hidden="true">م</div>
+      <div class="who">
+        <b>متجر أدوات منزلية</b>
+        <span id="status">بيرد فورًا</span>
+      </div>
+      <button class="icon-btn" type="button" id="restart" aria-label="محادثة جديدة" title="محادثة جديدة">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+      <button class="icon-btn" type="button" id="settings" aria-label="الإعدادات" title="الإعدادات" hidden>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+      </button>
+    </header>
+
+    <div class="banner" id="demo-banner" hidden>
+      <span>محادثة مسجّلة من البوت الحقيقي. اربط n8n من الإعدادات عشان تجرّبه مباشر.</span>
+      <button type="button" id="play">▶ شغّل العرض</button>
+    </div>
+
+    <div class="thread" id="thread" aria-live="polite"></div>
+    <div class="quick" id="quick"></div>
+
+    <form class="composer" id="composer">
+      <label for="msg" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">رسالتك</label>
+      <input id="msg" autocomplete="off" maxlength="500" placeholder="اكتب رسالة…">
+      <button type="submit" id="send">إرسال</button>
+    </form>
+  </main>
+
+  <dialog id="settings-dialog">
+    <form method="dialog" id="settings-form">
+      <label for="webhook">رابط شات n8n</label>
+      <input id="webhook" type="url" placeholder="https://xxx.app.n8n.cloud/webhook/…/chat">
+      <p>من n8n افتح node «When chat message received» وانسخ <b>Chat URL</b>. لازم يكون الـ workflow مفعّل (Active).<br>اتركه فاضي عشان تشوف المحادثة المسجّلة.</p>
+      <div class="row-btns">
+        <button type="submit" class="primary" value="save">حفظ</button>
+        <button type="submit" value="cancel">إلغاء</button>
+      </div>
+    </form>
+  </dialog>
+
+<script>
+"use strict";
+
+// ✏️ Optional: put the n8n Chat URL here so the page is live for everyone who opens it.
+const DEFAULT_CHAT_URL = "https://n8n-ffs0.srv1955533.hstgr.cloud/webhook/30d5a209-4157-44b9-a4a0-976d810b703a/chat";
+
+// A real conversation recorded from the bot (used when no n8n URL is set).
+const DEMO = [];
+
+const ORDINALS = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس"];
+const els = {
+  thread: document.getElementById("thread"),
+  quick: document.getElementById("quick"),
+  form: document.getElementById("composer"),
+  input: document.getElementById("msg"),
+  send: document.getElementById("send"),
+  banner: document.getElementById("demo-banner"),
+  play: document.getElementById("play"),
+  dialog: document.getElementById("settings-dialog"),
+  webhook: document.getElementById("webhook"),
+};
+
+const store = {
+  get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+  set(key, value) { try { localStorage.setItem(key, value); } catch { /* storage blocked: keep in memory only */ } },
+};
+
+// The bot address: https, or http on this computer for testing.
+function validChatUrl(value) {
+  try {
+    const url = new URL(String(value));
+    if (url.protocol === "https:" || (url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname))) return url.href;
+  } catch { /* not a URL */ }
+  return "";
+}
+
+let chatUrl = validChatUrl(store.get("flowpal.demo.chatUrl") ?? DEFAULT_CHAT_URL);
+let sessionId = newSessionId();
+let busy = false;
+let demoRun = 0;
+
+function newSessionId() {
+  return (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+}
+
+// Only plain https links and images are ever put on the page.
+function safeUrl(value) {
+  try {
+    const url = new URL(String(value));
+    return url.protocol === "https:" ? url.href : null;
+  } catch { return null; }
+}
+
+function el(tag, attrs = {}, text) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function scrollDown() { els.thread.scrollTop = els.thread.scrollHeight; }
+
+function addUser(text) {
+  const row = el("div", { class: "row user" });
+  row.append(el("div", { class: "bubble" }, text));
+  els.thread.append(row);
+  scrollDown();
+}
+
+function showTyping() {
+  const row = el("div", { class: "row bot", id: "typing" });
+  const dots = el("div", { class: "typing", "aria-label": "بيكتب…" });
+  dots.append(el("i"), el("i"), el("i"));
+  row.append(dots);
+  els.thread.append(row);
+  scrollDown();
+}
+function hideTyping() { document.getElementById("typing")?.remove(); }
+
+function formatPrice(p) {
+  if (p.price == null) return "السعر بيتأكد من الفريق";
+  return p.max_price ? `${p.price} - ${p.max_price} ₪` : `${p.price} ₪`;
+}
+
+function addBot(reply, { interactive = true } = {}) {
+  const row = el("div", { class: "row bot" });
+  const text = String(reply.text || "").replace(/\*\*/g, "").trim();
+  // an item just added to the cart comes back as one photo, not a card with buttons
+  const photo = safeUrl(reply.image_url);
+  if (photo) {
+    const image = el("img", { class: "photo", alt: "", loading: "lazy" });
+    image.addEventListener("error", () => image.remove());
+    image.src = photo;
+    row.append(image);
   }
-}
-function show(k) {
-  cur = k;
-  for (const b of document.querySelectorAll("#tabs button")) b.setAttribute("aria-selected", b.dataset.k === k);
-  const p = $("#phone"); p.className = "phone " + CH[k].cls; p.replaceChildren();
-  const s = state[k] ||= { sessionId: "d-" + k + "-" + Math.random().toString(36).slice(2) + Date.now().toString(36), busy: false, html: null };
-  if (s.html) { p.append(...s.html); } else { build(k, p, s); }
-  const th = p.querySelector(".thread"); if (th) th.scrollTop = th.scrollHeight;
-}
-function build(k, p, s) {
-  const name = (cfg && cfg.assistant_name) || "المساعد الذكي";
-  const bar = document.createElement("div"); bar.className = "bar";
-  bar.innerHTML = `<div class="av">${esc(name.slice(0, 1))}</div><div><b>${esc(name)}</b><small>${CH[k].sub}</small></div>`;
-  const th = document.createElement("div"); th.className = "thread"; th.setAttribute("aria-live", "polite");
-  const quick = document.createElement("div"); quick.className = "quick";
-  const f = document.createElement("form");
-  f.innerHTML = '<input autocomplete="off" maxlength="500" placeholder="اكتب رسالة..."><button>إرسال</button>';
-  s.html = [bar, th, quick, f]; s.th = th; s.quick = quick; s.input = f.querySelector("input");
-  f.onsubmit = (e) => { e.preventDefault(); send(k, s.input.value); };
-  p.append(...s.html);
-  const hello = (cfg && cfg.welcome) || "أهلا وسهلا! شو بتدور عليه اليوم؟";
-  addBot(k, { text: hello, quick_replies: (cfg && cfg.quick_replies) || [] });
-}
-function addMe(k, text) {
-  const s = state[k], r = document.createElement("div"); r.className = "row me";
-  r.innerHTML = `<div class="b">${esc(text)}<div class="t">${fmt()}${k === "wa" ? " ✓✓" : ""}</div></div>`;
-  s.th.append(r); s.th.scrollTop = s.th.scrollHeight;
-}
-function addBot(k, r) {
-  const s = state[k], row = document.createElement("div"); row.className = "row bot";
-  if (r.text) row.innerHTML = `<div class="b">${esc(String(r.text).replace(/\*\*/g, ""))}<div class="t">${fmt()}</div></div>`;
-  if (Array.isArray(r.products) && r.products.length) {
-    const cards = document.createElement("div"); cards.className = "cards";
-    for (const p of r.products.slice(0, 4)) {
-      const c = document.createElement("div"); c.className = "pc";
-      c.innerHTML = `<div class="ph">${esc(p.emoji || "🛍️")}</div><div class="i"><div>${esc(p.name)}</div><div class="pr">${esc(p.max_price ? p.price + "-" + p.max_price : p.price)} ₪</div></div>`;
-      cards.append(c);
-    }
+  if (text) row.append(el("div", { class: "bubble" }, text));
+
+  const products = Array.isArray(reply.products) ? reply.products : [];
+  if (products.length) {
+    const cards = el("div", { class: "cards", role: "list" });
+    products.forEach((p, i) => {
+      const card = el("article", { class: "card", role: "listitem" });
+      const img = safeUrl(p.image_url);
+      if (img) {
+        const image = el("img", { alt: "", loading: "lazy" });
+        // a photo that no longer exists on the store's site becomes a plain grey square
+        image.addEventListener("error", () => image.replaceWith(el("div", { class: "no-img", "aria-hidden": "true" })));
+        image.src = img;
+        card.append(image);
+      }
+      const body = el("div", { class: "body" });
+      body.append(el("div", { class: "name" }, p.name || ""));
+      const price = el("div", { class: "price" });
+      price.append(el("bdi", {}, formatPrice(p)));
+      if (p.original_price && p.price != null && !p.max_price) {
+        const old = el("s", { "aria-label": `بدل ${p.original_price} شيكل` });
+        old.append(el("bdi", {}, `${p.original_price} ₪`));
+        price.append(" ", old);
+      }
+      body.append(price);
+      if (p.reason) body.append(el("div", { class: "reason" }, p.reason));
+      card.append(body);
+
+      const actions = el("div", { class: "actions" });
+      const add = el("button", { type: "button" }, "ضيفه عالسلة");
+      const addText = products.length > 1 ? `ضيف ${ORDINALS[i] || p.name} عالسلة` : "ضيفه عالسلة";
+      add.addEventListener("click", () => interactive && sendMessage(addText));
+      if (!interactive) add.disabled = true;
+      actions.append(add);
+      const link = null; // demo: no links to the store site
+      if (link) actions.append(Object.assign(el("a", { target: "_blank", rel: "noopener noreferrer" }, "شوف على الموقع"), { href: link }));
+      card.append(actions);
+      cards.append(card);
+    });
     row.append(cards);
   }
-  s.th.append(row);
-  if (r.order_confirmed) sys(k, "✅ بالنظام الكامل الطلب بيوصل فورًا للوحة التحكم مع تنبيه لموظفينك.");
-  if (r.handover) sys(k, "👤 بالنظام الكامل المحادثة بتتحوّل لموظف من المحل مع تنبيه.");
-  s.quick.replaceChildren();
-  const base = (r.quick_replies && r.quick_replies.length) ? r.quick_replies : (r.order_confirmed ? ["بدي أطلب شي ثاني", "قديش التوصيل؟"] : ["شو عندكم؟", "قديش التوصيل؟", "بدي أطلب", "بدي أحكي مع موظف"]);
-  for (const q of base.slice(0, 4)) {
-    const b = document.createElement("button"); b.type = "button"; b.textContent = q; b.onclick = () => send(k, q); s.quick.append(b);
+  if (reply.cart && reply.cart.item_count) row.append(el("div", { class: "cart-note" }, `🛒 بالسلة ${reply.cart.item_count} قطعة · ${reply.cart.subtotal} ₪`));
+  // Only for whoever is testing the page: the bot could not load or save its memory in Supabase.
+  if (Array.isArray(reply.warnings) && reply.warnings.length) {
+    const why = reply.warnings.includes("conversation_state_unavailable") ? "ما قدر يقرا المحادثة من Supabase" : "ما قدر يحفظ المحادثة في Supabase";
+    row.append(el("div", { class: "error", role: "status" }, `⚠️ للتجربة فقط: البوت ${why}، فمش هيفتكر الرسالة دي. افتحي التنفيذ في n8n وشوفي node «Begin Turn» أو «Finish Turn».`));
   }
-  s.th.scrollTop = s.th.scrollHeight;
+  els.thread.append(row);
+  setQuickReplies(reply.quick_replies || [], interactive);
+  scrollDown();
 }
-function sys(k, t) { const d = document.createElement("div"); d.className = "sys"; d.textContent = t; state[k].th.append(d); }
-async function call(payload) {
-  const res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-  if (!res.ok) throw new Error("HTTP " + res.status);
-  return res.json();
+
+function setQuickReplies(list, interactive) {
+  els.quick.replaceChildren();
+  for (const label of list.slice(0, 4)) {
+    const b = el("button", { type: "button" }, label);
+    b.disabled = !interactive;
+    b.addEventListener("click", () => sendMessage(label));
+    els.quick.append(b);
+  }
 }
-async function send(k, text) {
-  const s = state[k], msg = String(text || "").trim();
-  if (!msg || s.busy) return;
-  s.busy = true; s.input.value = ""; s.quick.replaceChildren(); addMe(k, msg);
-  const t = document.createElement("div"); t.className = "typing"; t.textContent = "عم يكتب…"; s.th.append(t); s.th.scrollTop = s.th.scrollHeight;
-  try { addBot(k, await call({ sessionId: s.sessionId, chatInput: msg, channel: k })); }
-  catch { sys(k, "ما قدرنا نوصل للنظام هلأ، جرّب كمان مرة."); }
-  finally { t.remove(); s.busy = false; if (cur === k) s.input.focus(); }
+
+function addError(text) {
+  els.thread.append(el("div", { class: "error", role: "alert" }, text));
+  scrollDown();
 }
-buildTabs();
-call({ action: "config" }).then((c) => { cfg = c; }).catch(() => {}).finally(() => show("wa"));
+
+// n8n may answer {output, text, products...} or [{...}]; older workflows send only Markdown in `output`.
+function normaliseReply(data) {
+  const r = Array.isArray(data) ? data[0] || {} : data || {};
+  if (Array.isArray(r.products)) return r;
+  return { text: String(r.output || r.text || "").replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1"), products: [], quick_replies: [] };
+}
+
+async function sendMessage(text) {
+  const message = String(text || "").trim().slice(0, 500);
+  if (!message || busy) return;
+  if (!chatUrl) { els.dialog.showModal(); return; }
+  busy = true;
+  els.send.disabled = true;
+  els.quick.replaceChildren();
+  addUser(message);
+  showTyping();
+  try {
+    const res = await fetch(chatUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "sendMessage", sessionId, chatInput: message }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    hideTyping();
+    addBot(normaliseReply(data));
+  } catch (err) {
+    hideTyping();
+    addError("ما قدرنا نوصل للبوت. تأكد إن الـ workflow مفعّل وإن الرابط صح.");
+    console.error(err);
+  } finally {
+    busy = false;
+    els.send.disabled = false;
+    els.input.focus();
+  }
+}
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function playDemo() {
+  const run = ++demoRun;
+  els.thread.replaceChildren();
+  els.quick.replaceChildren();
+  for (const step of DEMO) {
+    await wait(900);
+    if (run !== demoRun) return;
+    addUser(step.user);
+    await wait(500);
+    showTyping();
+    await wait(1100);
+    if (run !== demoRun) return;
+    hideTyping();
+    addBot(step, { interactive: false });
+  }
+}
+
+function applyMode() {
+  const live = Boolean(chatUrl);
+  els.banner.hidden = live;
+  els.input.disabled = !live;
+  els.send.disabled = !live;
+  els.input.placeholder = live ? "اكتب رسالة…" : "اربط n8n من الإعدادات عشان تكتب";
+  document.getElementById("status").textContent = live ? "متصل بالبوت · بيرد فورًا" : "محادثة مسجّلة";
+}
+
+function restart() {
+  demoRun++;
+  sessionId = newSessionId();
+  els.thread.replaceChildren();
+  els.quick.replaceChildren();
+  if (chatUrl) sendMessage("مرحبا");
+  else playDemo();
+}
+
+els.form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = els.input.value;
+  els.input.value = "";
+  sendMessage(text);
+});
+els.play.addEventListener("click", playDemo);
+document.getElementById("restart").addEventListener("click", restart);
+document.getElementById("settings").addEventListener("click", () => {
+  els.webhook.value = chatUrl;
+  els.dialog.showModal();
+});
+document.getElementById("settings-form").addEventListener("submit", (e) => {
+  if (e.submitter && e.submitter.value !== "save") return;
+  const value = els.webhook.value.trim();
+  if (value && !validChatUrl(value)) { e.preventDefault(); els.webhook.setCustomValidity("الرابط لازم يبدأ بـ https://"); els.webhook.reportValidity(); return; }
+  els.webhook.setCustomValidity("");
+  chatUrl = validChatUrl(value);
+  store.set("flowpal.demo.chatUrl", chatUrl);
+  applyMode();
+  restart();
+});
+for (const b of document.querySelectorAll("[data-skin]")) {
+  b.addEventListener("click", () => {
+    document.body.classList.toggle("ig", b.dataset.skin === "ig");
+    document.body.classList.toggle("wa", b.dataset.skin === "wa");
+    for (const other of document.querySelectorAll("[data-skin]")) other.setAttribute("aria-pressed", String(other === b));
+    store.set("flowpal.demo.skin", b.dataset.skin);
+  });
+}
+document.querySelector('[data-skin="' + (store.get("flowpal.demo.skin") || "wa") + '"]')?.click();
+
+// The settings button is for the Flowpal team only: open the page with ?setup to see it.
+if (new URLSearchParams(location.search).has("setup")) document.getElementById("settings").hidden = false;
+else chatUrl = validChatUrl(DEFAULT_CHAT_URL);
+
+applyMode();
+restart();
 </script>
 </body>
 </html>
