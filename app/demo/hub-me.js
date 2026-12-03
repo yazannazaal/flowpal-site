@@ -11,6 +11,7 @@ const SEED = [   // = the app_modules seed in the database
   { id: "sales",         label: "التحليلات",         icon: "chart",          sort: 33, roles: ["sales"] },
   { id: "content",       label: "المحتوى",           icon: "image",          sort: 34, roles: ["content"] },
   { id: "research",      label: "الأبحاث",           icon: "book",           sort: 60, roles: ["sales"] },
+  { id: "inventory",     label: "المخزون",           icon: "building",       sort: 35, roles: ["sales"] },
   { id: "finance",       label: "المالية",           icon: "wallet",         sort: 90, roles: [] },
 ];
 
