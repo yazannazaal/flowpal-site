@@ -34,7 +34,7 @@ const CSS = `
 
 const PRODUCT = { ai: "موظف ذكي", store: "متجر إلكتروني" };
 const PRODUCT_HINT = { ai: "متاجر عندها إعلانات ومراسلات (يطلبوا موظف ذكي)", store: "محلات على السوشال بدون موقع (يطلبوا متجر)" };
-const STATE = { available: "جاهز للتوزيع", held: "محجوز للمراجعة", used: "اتوزّع", review: "مكرر محتمل", rejected: "مستبعد" };
+const STATE = { available: "جاهز", held: "يحتاج مراجعة", used: "استُخدم", review: "مكرر محتمل", rejected: "مستبعد" };
 const GOV = { Hebron: "الخليل", Nablus: "نابلس", "Ramallah & Al-Bireh": "رام الله والبيرة", Ramallah: "رام الله", Jenin: "جنين", Tulkarm: "طولكرم", Bethlehem: "بيت لحم", Qalqilya: "قلقيلية", Salfit: "سلفيت", Tubas: "طوباس", Jericho: "أريحا", Jerusalem: "القدس" };
 const gov = (g) => GOV[g] || g;
 const VOL = { low: 1, mid: 2, high: 3 };
@@ -99,7 +99,7 @@ export async function mount(ctx) {
     const lvl = pct < 30 ? "low" : pct < 70 ? "mid" : "ok";
     const perProduct = ["ai", "store"].map((p) => {
       const c = countBy(inCrit.filter((i) => i.p === p));
-      return `<div class="iv-prod"><span>${PRODUCT[p]}</span><b>${c.available}</b><span>جاهز · ${c.held} محجوز · ${c.used} اتوزّع</span><br><span class="muted">${PRODUCT_HINT[p]}</span></div>`;
+      return `<div class="iv-prod"><span>${PRODUCT[p]}</span><b>${c.available}</b><span>جاهز · ${c.held} يحتاج مراجعة · ${c.used} استُخدم</span><br><span class="muted">${PRODUCT_HINT[p]}</span></div>`;
     }).join("");
 
     const listAll = inCrit.filter((i) => (ui.product === "all" || i.p === ui.product) && (ui.state === "all" || i.s === ui.state));
@@ -114,9 +114,10 @@ export async function mount(ctx) {
           <div class="iv-tank-wrap">
             <div class="iv-tank" role="img" aria-label="المخزون الجاهز ${pct}%"><div class="iv-fill ${lvl}" style="height:${pct}%"></div><div class="iv-pct">${pct}%</div></div>
             <div class="iv-info">
-              <div class="iv-big">${ready} <small>متجر جاهز للتوزيع من هدف ${target}</small></div>
-              <div class="iv-legend"><span><b>${cnt.held}</b> محجوز للمراجعة</span><span><b>${cnt.used}</b> اتوزّع</span></div>
+              <div class="iv-big">${ready} <small>متجر جاهز للتواصل من هدف ${target}</small></div>
+              <div class="iv-legend"><span><b>${cnt.held}</b> يحتاج مراجعة</span><span><b>${cnt.used}</b> استُخدم</span></div>
               <p class="muted small" style="margin:0">المعايير الحالية: ${esc(critSummary(draft))}</p>
+              ${data.note ? `<p class="muted small" style="margin:8px 0 0">${esc(data.note)}</p>` : ""}
               <div class="iv-actions">
                 <button class="btn" type="button" id="ivReq" ${pend ? "disabled" : ""}>${pend ? "الطلب مفتوح" : "عبّي المخزون"}</button>
               </div>
@@ -126,7 +127,7 @@ export async function mount(ctx) {
           </div>
         </section>
         <section class="panel"><h2 style="font-size:16px;margin:0 0 10px">شو عنا لكل منتج</h2><div class="iv-grid">${perProduct}</div>
-          <p class="muted small" style="margin:10px 0 0">«محجوز للمراجعة» = متاجر لقيتها ريم بس بدها موافقة قبل ما تنتوزّع (مثلاً جملة أو فرع).</p></section>
+          <p class="muted small" style="margin:10px 0 0">«جاهز» = راجعه عمر وبيطابق المعايير. «يحتاج مراجعة» = لقيته ريم بس لسا ما تأكدنا إنه بيطابق (مثلاً ممكن جملة أو فرع). «استُخدم» = صار عند عمر ودانيا.</p></section>
       </div>
 
       <section class="panel" style="margin-bottom:14px">
