@@ -129,7 +129,7 @@ export async function mount(ctx) {
               <div class="iv-actions">
                 <button class="btn" type="button" id="ivReq" ${pend ? "disabled" : ""}>${pend ? "الطلب مفتوح" : "عبّي المخزون"}</button>
               </div>
-              ${pend ? `<div class="iv-pend">تم الطلب (${esc(fmtDT(pend.at))}). ريم بتبدأ البحث بأول دورة تشغيل، وبتتحدّث الأرقام هون بعد ما تخلص.</div>`
+              ${pend ? `<div class="iv-pend">تم الطلب (${esc(fmtDT(pend.at))}). ريم بتبدأ البحث بأول دورة تشغيل، وبتتحدّث الأرقام هون بعد ما تخلص. <button class="btn-line" type="button" id="ivCancel" style="margin-inline-start:8px">تراجع</button></div>`
                      : data.last_done ? `<p class="muted small" style="margin:10px 0 0">آخر تعبئة: ${esc(fmtDT(data.last_done.at))}${data.last_done.result ? " — " + esc(data.last_done.result) : ""}</p>` : ""}
             </div>
           </div>
@@ -235,6 +235,14 @@ export async function mount(ctx) {
         if (!ctx.demo) ok(await ctx.sb.rpc("hub_inventory_save_criteria", { p_criteria: draft, p_target: target }));
         data.criteria = JSON.parse(JSON.stringify(draft)); data.target = target;
         toast("انحفظت معايير البحث");
+      } catch (err) { toast(errText(err)); }
+      draw();
+    } else if (b.id === "ivCancel") {
+      b.disabled = true;
+      try {
+        if (!ctx.demo) ok(await ctx.sb.rpc("hub_inventory_cancel"));
+        data.pending = null;
+        toast("انلغى طلب التعبئة");
       } catch (err) { toast(errText(err)); }
       draw();
     } else if (b.id === "ivReq") {
