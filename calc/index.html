@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>حاسبة أسعار فلوبال</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Red+Hat+Display:wght@800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a price tool Dania uses on a call
+   IDEA a price quote card that fills as she picks options
+   PICTURE the live quote: big total, what is due now, what is included
+   COLOUR white ground, navy ink, one blue for controls, red-orange for the total
+   TYPE Red Hat Display for numbers, IBM Plex Sans Arabic for text
+   LAYOUT tabs on top; controls beside the quote on wide screens, quote first on phones */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1433);--ink:light-dark(#0b1433,#e9ecf8);--mute:light-dark(#4a5375,#a9b0cc);--line:light-dark(#dfe3ef,#26315a);--soft:light-dark(#f2f4fb,#111c44);--blue:#3b4fd8;--acc:#e8452c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(22px,3.5vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1000px;margin-inline:auto}
+h1{font-size:clamp(28px,3.8vw,38px);line-height:1.2;margin:0 0 6px}
+.sub{color:var(--mute);margin:0 0 18px}
+.tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+.tabs button{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 18px;border-radius:24px;cursor:pointer;min-height:44px}
+.tabs button[aria-selected=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:22px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--soft)}
+.field{margin-bottom:16px}
+.field>label,.field>.lab{display:block;font-weight:700;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:inherit;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 14px;border-radius:8px;cursor:pointer;min-height:44px}
+.seg button[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);font-weight:700}
+input[type=number]{font:inherit;font-size:16px;width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.hint{font-size:14px;color:var(--mute);margin-top:4px}
+.quote{border:2px solid var(--ink);border-radius:12px;padding:20px;position:sticky;top:12px;background:var(--bg)}
+.quote h2{font-size:18px;margin:0 0 4px}
+.big{font:800 clamp(38px,6vw,54px)/1.05 "Red Hat Display",sans-serif;color:var(--acc);white-space:nowrap}
+.big small{font:500 18px "IBM Plex Sans Arabic";color:var(--mute)}
+.lines{margin:14px 0;border-top:1px solid var(--line)}
+.line{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.line b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.inc{margin:10px 0 0;padding-right:18px}.inc li{margin-bottom:3px}
+.say{background:var(--soft);border-radius:8px;padding:12px;margin-top:14px;font-size:15px}
+.small{font-size:14px;color:var(--mute)}
+.copy{font:inherit;margin-top:10px;border:1px solid var(--blue);color:var(--blue);background:var(--bg);border-radius:8px;padding:8px 14px;cursor:pointer;min-height:44px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.quote{position:static;order:-1}}
+</style>
+</head>
+<body>
+
+
+<div dir="rtl" lang="ar" class="band"><div class="wrap">
+<h1>حاسبة أسعار فلوبال</h1>
+<p class="sub">اختاري المنتج وتفاصيل الزبون، والسعر بيطلع جاهز تحكيه.</p>
+<div class="tabs" role="tablist">
+<button role="tab" id="t-store" aria-selected="true">المتجر الإلكتروني</button>
+<button role="tab" id="t-ai" aria-selected="false">الموظف الذكي</button>
+</div>
+
+<section id="p-store">
+<div class="grid">
+<div class="panel">
+<div class="field"><span class="lab">طريقة الدفع</span>
+<div class="seg" id="s-cycle"><button data-v="year" aria-pressed="true">سنوي</button><button data-v="month" aria-pressed="false">شهري</button></div>
+<div class="hint">السنوي أوفر للزبون بحوالي 22%.</div></div>
+<div class="field" id="s-monthsF" hidden><label for="s-months">كم شهر بده يدفع مقدماً؟</label><input type="number" id="s-months" min="3" max="11" value="3"><div class="hint">أقل إشي 3 أشهر أول مرة.</div></div>
+</div>
+<div class="quote" aria-live="polite">
+<h2>الباقة الأساسية</h2>
+<div class="big" id="s-big"></div>
+<div class="lines" id="s-lines"></div>
+<b>شو بتشمل:</b>
+<ul class="inc">
+<li><b>ربح كل بيعة إلك:</b> ما بناخذ ولا نسبة من طلباتك</li>
+<li><b>عنوانك الخاص على الإنترنت:</b> رابط باسم متجرك، مثل yourstore.com</li>
+<li><b>منتجاتك كلها بدون سقف:</b> اعرض قد ما بدك منتجات واستقبل قد ما بدك طلبات</li>
+<li><b>فريقنا معك:</b> بنرد عليك على واتساب وبنساعدك بأي مشكلة</li>
+<li><b>زبون ما كمّل؟</b> بنذكّره بالسلة اللي تركها</li>
+<li><b>عروضك بإيدك:</b> كوبونات وخصومات وعروض «اشتري أكثر وادفع أقل»</li>
+<li><b>سعر الكمية:</b> كل ما زادت الكمية نزل سعر القطعة</li>
+<li><b>منتجاتك بملف واحد:</b> نزّل كل المنتجات والمخزون من Excel، وطلّعها وقت ما بدك</li>
+<li><b>متجرك بلمحة:</b> مبيعاتك وطلباتك وأكثر المنتجات طلباً بلوحة وحدة</li>
+<li><b>على راحتك:</b> بتغيّر من شهري لسنوي أو العكس وقت ما بدك</li>
+</ul>
+<div class="say" id="s-say"></div>
+<button class="copy" data-copy="s-say">نسخ الجملة</button>
+</div>
+</div>
+</section>
+
+<section id="p-ai" hidden>
+<div class="grid">
+<div class="panel">
+<div class="field"><span class="lab">كم قناة بده؟</span>
+<div class="seg" id="a-ch"><button data-v="1" aria-pressed="false">1</button><button data-v="2" aria-pressed="true">2</button><button data-v="3" aria-pressed="false">3</button><button data-v="4" aria-pressed="false">4</button><button data-v="5" aria-pressed="false">5</button></div>
+<div class="hint">القنوات: إنستغرام، ماسنجر فيسبوك، واتساب… قناة وحدة أو قناتين بنفس السعر.</div></div>
+<div class="field"><span class="lab">قديش رسالة بيستقبل باليوم تقريباً؟</span>
+<div class="seg" id="a-vol"><button data-v="30" aria-pressed="true">لحد 30</button><button data-v="100" aria-pressed="false">لحد 100</button><button data-v="300" aria-pressed="false">لحد 300</button><button data-v="1000" aria-pressed="false">لحد 1,000</button></div>
+<div class="hint">أكثر من 1,000 رسالة باليوم: ارجعي لنا بسعر خاص.</div></div>
+</div>
+<div class="quote" aria-live="polite">
+<h2>الموظف الذكي</h2>
+<div class="big" id="a-big"></div>
+<div class="lines" id="a-lines"></div>
+<b>شو بيعمل:</b>
+<ul class="inc">
+<li>بيرد على الزباين 24 ساعة بلهجتهم، من معلومات المحل وأسعاره بس</li>
+<li>بياخذ الطلب لحد التأكيد ورقم الطلب</li>
+<li>بيحوّل المحادثة لصاحب المحل لما الزبون يطلب إنسان أو عنده شكوى</li>
+<li>لوحة فيها الطلبات والمحادثات والإحصائيات</li>
+</ul>
+<div class="say" id="a-say"></div>
+<button class="copy" data-copy="a-say">نسخ الجملة</button>
+</div>
+</div>
+</section>
+
+<p class="small" style="margin-top:22px">الأسعار بالشيكل والدولار تقريبية حسب سعر الصرف. أي طلب خاص أو خصم: ارجعي لنا قبل ما توعدي الزبون.</p>
+</div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString('en');
+const FX=3.35;
+const STORE_YEAR=1200, STORE_MONTH=129;
+let st={cycle:'year',ai:0},ai={ch:2,vol:30};
+function seg(id,cb){const el=$(id);el.querySelectorAll('button').forEach(b=>b.onclick=()=>{el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));cb(b.dataset.v);});}
+function line(a,b){return `<div class="line"><span>${a}</span><b>${b}</b></div>`}
+function renderStore(){
+ $('s-monthsF').hidden=st.cycle!=='month';
+ if(st.cycle==='year'){
+  $('s-big').innerHTML=`${fmt(STORE_YEAR)} ₪ <small>بالسنة</small>`;
+  $('s-lines').innerHTML=line('يعني بالشهر حوالي',`${Math.round(STORE_YEAR/12)} ₪`)+line('بيدفع الآن',`${fmt(STORE_YEAR)} ₪`)+line('التجديد بعد سنة',`${fmt(STORE_YEAR)} ₪`);
+  $('s-say').textContent=`المتجر الإلكتروني بـ${fmt(STORE_YEAR)} شيكل بالسنة (يعني حوالي ${Math.round(STORE_YEAR/12)} شيكل بالشهر)، وربح كل بيعة إلك بدون ما ناخذ أي نسبة، والرابط باسم متجرك مشمول.`;
+ }else{
+  let m=Math.min(11,Math.max(3,parseInt($('s-months').value)||3));
+  $('s-big').innerHTML=`${STORE_MONTH} ₪ <small>بالشهر</small>`;
+  $('s-lines').innerHTML=line(`بيدفع الآن (${m} أشهر)`,`${fmt(STORE_MONTH*m)} ₪`)+line('لو دفع سنوي بيوفّر',`${fmt(STORE_MONTH*12-STORE_YEAR)} ₪ بالسنة`);
+  $('s-say').textContent=`المتجر الإلكتروني بـ${STORE_MONTH} شيكل بالشهر، وأول دفعة ${m} أشهر (${fmt(STORE_MONTH*m)} شيكل). ولو حابب تدفع سنوي بيصير ${fmt(STORE_YEAR)} شيكل بالسنة وبتوفّر ${fmt(STORE_MONTH*12-STORE_YEAR)} شيكل.`;
+ }
+}
+const SETUP={1:600,2:600,3:705,4:810,5:915};
+const MONTH_BASE={1:140,2:140,3:147,4:154,5:161};
+const VOL_ADD={30:0,100:5,300:15,1000:55};
+function renderAI(){
+ const setup=SETUP[ai.ch],mon=MONTH_BASE[ai.ch]+VOL_ADD[ai.vol];
+ const dep=Math.round(setup*0.4),rest=setup-dep;
+ $('a-big').innerHTML=`$${fmt(setup)} <small>تأسيس</small>`;
+ $('a-lines').innerHTML=line('الاشتراك الشهري',`$${mon} (≈${fmt(Math.round(mon*FX/5)*5)} ₪)`)+line('دفعة أولى قبل البدء (40%)',`$${fmt(dep)} (≈${fmt(Math.round(dep*FX/5)*5)} ₪)`)+line('الباقي لما يشتغل',`$${fmt(rest)}`)+line('التأسيس بالشيكل تقريباً',`≈${fmt(Math.round(setup*FX/10)*10)} ₪`);
+ $('a-say').textContent=`الموظف الذكي على ${ai.ch} ${ai.ch>2?'قنوات':ai.ch===2?'قناتين':'قناة'}: تأسيس ${setup} دولار مرة وحدة (بتدفع ${dep} دولار قبل ما نبلّش والباقي لما يشتغل)، واشتراك شهري ${mon} دولار بيشمل التشغيل والصيانة.`;
+}
+seg('s-cycle',v=>{st.cycle=v;renderStore()});$('s-months').oninput=renderStore;
+seg('a-ch',v=>{ai.ch=+v;renderAI()});seg('a-vol',v=>{ai.vol=+v;renderAI()});
+const tab=w=>{['store','ai'].forEach(k=>{$('t-'+k).setAttribute('aria-selected',k===w);$('p-'+k).hidden=k!==w;});};
+$('t-store').onclick=()=>tab('store');$('t-ai').onclick=()=>tab('ai');
+document.querySelectorAll('.copy').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText($(b.dataset.copy).textContent);b.textContent='انتسخت ✓';}catch(e){b.textContent='ظلّلي النص وانسخيه';}setTimeout(()=>b.textContent='نسخ الجملة',1800);});
+renderStore();renderAI();
+}
+</script>
+
+</body>
+</html>
