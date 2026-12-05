@@ -36,7 +36,8 @@ const PRODUCT = { ai: "موظف ذكي", store: "متجر إلكتروني" };
 const PRODUCT_HINT = { ai: "متاجر عندها إعلانات ومراسلات (يطلبوا موظف ذكي)", store: "محلات على السوشال بدون موقع (يطلبوا متجر)" };
 const STATE_ORDER = ["available", "held", "review", "rejected", "used", "all"];
 const STATE = { available: "جاهز", held: "ناقص بيانات", used: "استُخدم", review: "مكرر محتمل", rejected: "مستبعد" };
-const GOV = { Hebron: "الخليل", Nablus: "نابلس", "Ramallah & Al-Bireh": "رام الله والبيرة", Ramallah: "رام الله", Jenin: "جنين", Tulkarm: "طولكرم", Bethlehem: "بيت لحم", Qalqilya: "قلقيلية", Salfit: "سلفيت", Tubas: "طوباس", Jericho: "أريحا", Jerusalem: "القدس" };
+const GOV = { Hebron: "الخليل", Nablus: "نابلس", "Ramallah & Al-Bireh": "رام الله والبيرة", Ramallah: "رام الله", Jenin: "جنين", Tulkarm: "طولكرم", Bethlehem: "بيت لحم", Qalqilya: "قلقيلية", Salfit: "سلفيت", Tubas: "طوباس", Jericho: "أريحا", Jerusalem: "القدس", "East Jerusalem": "القدس الشرقية", Haifa: "حيفا", Nazareth: "الناصرة", Acre: "عكا", Sakhnin: "سخنين", "Umm al-Fahm": "أم الفحم", Tayibe: "الطيبة", Yarka: "يركا", "Beit Jann": "بيت جن", Tamra: "طمرة", "Shefa-Amr": "شفاعمرو", "Kafr Qasim": "كفر قاسم", "Kafr Kanna": "كفر كنا", "Kafr Manda": "كفر مندا", "Baqa al-Gharbiyye": "باقة الغربية", Daburiyya: "دبورية", Iksal: "إكسال", Rameh: "الرامة" };
+const REGION = { wb: "الضفة", inside: "الداخل" };
 const gov = (g) => GOV[g] || g;
 const VOL = { low: 1, mid: 2, high: 3 };
 const VOL_T = { low: "قليل", mid: "متوسط", high: "عالي" };
@@ -45,6 +46,7 @@ const ui = { product: "all", state: "available", more: 60 };
 
 function matches(it, c) {
   if (c.product && it.p !== c.product) return false;
+  if (c.regions && c.regions.length && !c.regions.includes(it.rg || "wb")) return false;
   if (c.governorates && c.governorates.length && !c.governorates.includes(it.g || "")) return false;
   if (c.site === "yes" && !it.site) return false;
   if (c.site === "no" && it.site) return false;
@@ -56,6 +58,7 @@ function matches(it, c) {
 
 function critSummary(c) {
   const out = [];
+  if (c.regions && c.regions.length) out.push(c.regions.map((r) => REGION[r] || r).join(" + "));
   if (c.product) out.push(PRODUCT[c.product]);
   if (c.governorates && c.governorates.length) out.push(c.governorates.map(gov).join("، "));
   if (c.site === "yes") out.push("عنده موقع");
@@ -68,11 +71,13 @@ function critSummary(c) {
 
 async function load(ctx) {
   if (ctx.demo) {
-    return { target: 150, criteria: {}, snapshot_at: new Date().toISOString(), pending: null, last_done: null, items: [
+    return { target: 150, criteria: {}, snapshot_at: new Date().toISOString(), pending: null, last_done: null, quota: { member: "dania", ai: 15, store: 15 }, items: [
       { k: "a", p: "ai", n: "متجر تجريبي", g: "Nablus", c: "ملابس", site: true, wa: true, ig: true, fb: true, ads: 12, v: "high", s: "available" },
       { k: "b", p: "store", n: "محل تجريبي", g: "Hebron", c: "هدايا", site: false, wa: true, ig: true, fb: false, ads: 0, v: null, s: "available" }] };
   }
-  return ok(await ctx.sb.rpc("hub_inventory"));
+  const d = ok(await ctx.sb.rpc("hub_inventory"));
+  try { d.quota = ok(await ctx.sb.rpc("hub_quota_get")); } catch { d.quota = null; }
+  return d;
 }
 
 export async function mount(ctx) {
@@ -84,6 +89,8 @@ export async function mount(ctx) {
   if (!ctx.isCurrent()) return;
   let draft = JSON.parse(JSON.stringify(data.criteria || {}));
   let target = data.target || 150;
+  let quota = data.quota ? { ai: data.quota.ai, store: data.quota.store } : null;
+  const quotaSaved = () => (data.quota ? { ai: data.quota.ai, store: data.quota.store } : null);
   const govs = [...new Set(data.items.map((i) => i.g).filter(Boolean))].sort();
 
   const countBy = (items) => {
@@ -131,6 +138,15 @@ export async function mount(ctx) {
           <p class="muted small" style="margin:10px 0 0">«جاهز» = راجعه عمر وبيطابق المعايير. «ناقص بيانات» = ريم بدها تكمل معلومة (مدينة، رقم...). «يحتاج مراجعة» = بدو قرار من يزن. «مستبعد» = ما بينطبق عليه المعايير. «استُخدم» = صار عند عمر ودانيا.</p></section>
       </div>
 
+      ${quota ? `<section class="panel" style="margin-bottom:14px">
+        <h2 style="font-size:16px;margin:0 0 6px">كم متجر بدك بالقائمة اليومية؟</h2>
+        <p class="muted small" style="margin:0 0 10px">عمر ما بيبعت أكثر من العدد اللي بتحدده لكل منتج، وإذا المخزون أقل بيبعت المتوفر بس. حط 0 لو ما بدك هالمنتج اليوم.</p>
+        <div class="iv-f"><div class="row">
+          <label>موظف ذكي (متاجر عندها موقع)<input class="i" id="qAi" type="number" min="0" max="60" value="${quota.ai}"></label>
+          <label>متجر إلكتروني (محلات بدون موقع)<input class="i" id="qStore" type="number" min="0" max="60" value="${quota.store}"></label>
+        </div>
+        <div class="iv-actions"><button class="btn" type="button" id="qSave" ${JSON.stringify(quota) !== JSON.stringify(quotaSaved()) ? "" : "disabled"}>حفظ العدد</button></div></div>
+      </section>` : ""}
       <section class="panel" style="margin-bottom:14px">
         <h2 style="font-size:16px;margin:0 0 10px">مين نبحث عنه؟ (الفلاتر)</h2>
         <div class="iv-f">
@@ -142,7 +158,9 @@ export async function mount(ctx) {
           </div>
           <label class="iv-chk"><input type="checkbox" id="fWa" ${draft.wa ? "checked" : ""}> لازم يكون عنده رقم واتساب</label>
           <label class="iv-chk"><input type="checkbox" id="fAds" ${draft.ads ? "checked" : ""}> لازم يكون عنده إعلانات شغالة</label>
-          <div><div class="small muted" style="margin-bottom:6px">المحافظة (بدون اختيار = كلها)</div>
+          <div><div class="small muted" style="margin-bottom:6px">المنطقة (بدون اختيار = الكل)</div>
+            <div class="iv-gov" id="fReg">${Object.entries(REGION).map(([k, v]) => `<button class="fbtn" type="button" data-rg="${k}" aria-pressed="${(draft.regions || []).includes(k)}">${v}</button>`).join("")}</div></div>
+          <div><div class="small muted" style="margin-bottom:6px">المحافظة أو البلد (بدون اختيار = كلها)</div>
             <div class="iv-gov" id="fGov">${govs.map((g) => `<button class="fbtn" type="button" data-g="${esc(g)}" aria-pressed="${(draft.governorates || []).includes(g)}">${esc(gov(g))}</button>`).join("")}</div></div>
           <div class="iv-actions">
             <button class="btn" type="button" id="ivSave" ${dirty ? "" : "disabled"}>حفظ كمعايير للبحث</button>
@@ -159,7 +177,7 @@ export async function mount(ctx) {
       </div>
       ${shown.length ? `<ul class="iv-list">${shown.map((i) => `<li><b>${esc(i.n)}</b>
         <div class="iv-meta"><span class="chip iv-s-${esc(i.s)}">${esc(STATE[i.s] || i.s)}</span><span class="chip">${esc(PRODUCT[i.p] || "")}</span>
-        ${i.g ? `<span class="chip">${esc(gov(i.g))}</span>` : ""}${i.c ? `<span class="chip">${esc(i.c)}</span>` : ""}
+        ${i.rg === "inside" ? `<span class="chip">الداخل</span>` : ""}${i.g ? `<span class="chip">${esc(gov(i.g))}</span>` : ""}${i.c ? `<span class="chip">${esc(i.c)}</span>` : ""}
         ${i.site ? `<span class="chip">موقع${i.pl ? " · " + esc(i.pl) : ""}</span>` : ""}${i.wa ? `<span class="chip">واتساب</span>` : ""}${i.ig ? `<span class="chip">إنستغرام</span>` : ""}${i.fb ? `<span class="chip">فيسبوك</span>` : ""}
         ${i.ads ? `<span class="chip">${i.ads} إعلان</span>` : ""}${i.v ? `<span class="chip">رسائل ${esc(VOL_T[i.v] || i.v)}</span>` : ""}</div>
         ${i.s === "review" && i.q ? `<p class="small" style="margin:6px 0 0"><b>السؤال:</b> ${esc(i.q)}</p>` : ""}${(i.s === "rejected" || i.s === "held") && i.why ? `<p class="small muted" style="margin:6px 0 0">${i.s === "rejected" ? "سبب الاستبعاد" : "الناقص"}: ${esc(i.why)}</p>` : ""}</li>`).join("")}</ul>
@@ -180,6 +198,8 @@ export async function mount(ctx) {
     else if (t.id === "fVol") { if (t.value) draft.volume = t.value; else delete draft.volume; }
     else if (t.id === "fWa") { if (t.checked) draft.wa = true; else delete draft.wa; }
     else if (t.id === "fAds") { if (t.checked) draft.ads = true; else delete draft.ads; }
+    else if (t.id === "qAi") { quota.ai = Math.max(0, Math.min(60, parseInt(t.value, 10) || 0)); }
+    else if (t.id === "qStore") { quota.store = Math.max(0, Math.min(60, parseInt(t.value, 10) || 0)); }
     else if (t.id === "fTarget") { target = Math.max(10, Math.min(5000, parseInt(t.value, 10) || target)); }
     else return;
     draw();
@@ -187,7 +207,20 @@ export async function mount(ctx) {
 
   el.addEventListener("click", async (e) => {
     const b = e.target.closest("button"); if (!b) return;
-    if (b.dataset.g) {
+    if (b.dataset.rg) {
+      const set = new Set(draft.regions || []);
+      set.has(b.dataset.rg) ? set.delete(b.dataset.rg) : set.add(b.dataset.rg);
+      if (set.size) draft.regions = [...set]; else delete draft.regions;
+      draw();
+    } else if (b.id === "qSave") {
+      b.disabled = true;
+      try {
+        const r = ctx.demo ? { ai: quota.ai, store: quota.store } : ok(await ctx.sb.rpc("hub_quota_set", { p_ai: quota.ai, p_store: quota.store }));
+        data.quota = { ...(data.quota || {}), ai: r.ai, store: r.store };
+        toast("انحفظ العدد اليومي");
+      } catch (err) { toast(errText(err)); }
+      draw();
+    } else if (b.dataset.g) {
       const set = new Set(draft.governorates || []);
       set.has(b.dataset.g) ? set.delete(b.dataset.g) : set.add(b.dataset.g);
       if (set.size) draft.governorates = [...set]; else delete draft.governorates;
