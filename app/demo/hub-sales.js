@@ -434,7 +434,7 @@ export async function dailyList() {
   const pick = cs.slice(0, 3);
   return { day: today(), member: member() || "dania", intro: "مرحبا، عمر هون (تجريبي). اليوم في 3 محلات جديدة. أول رسالة سلام بس، وبدون أسعار.",
     items: pick.map((c, i) => ({ lead_id: c.lead_id, business_name: c.business_name, governorate: c.governorate, phone: c.phone,
-      status: ((c.products || [])[0] || {}).status || "new", line: `${c.business_name} - سبب تجريبي رقم ${i + 1}` })) };
+      status: ((c.products || [])[0] || {}).status || "new", line: `${i ? "[متابعة سارة]" : "[متابعة دانيا]"} ${c.business_name} - سبب تجريبي رقم ${i + 1} 0599${String(100000 + i)}` })) };
 }
 
 export async function overview() {

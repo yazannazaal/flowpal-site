@@ -65,6 +65,22 @@ export function localPhone(p) {
   return d;
 }
 export const waLink = (p) => { const d = String(p || "").replace(/\D/g, ""); return d.length >= 9 ? `https://wa.me/${d}` : null; };
+// International WhatsApp number (Yazan 2026-12-09). A number that already has 970/972 is kept. A local 05x number:
+// 052/053/054/055/058/050 are Israeli -> 972; 059/056 are Palestinian -> 970 unless the region is an interior (48) town.
+const INTERIOR = /maghar|mughar|nazareth|nasra|umm al[- ]?fahm|haifa|akka|acre|jaffa|yafa|lod|lydda|ramla|tayib|tira|sakhnin|rahat|kafr? ?qasim|kafr? ?kanna|kafr? ?manda|shefa|shfar|tamra|baqa|arraba|jaljulia|qalansawe|majd al|daliyat|reineh|yafa an|tel aviv|beer ?sheva|negev|naqab|galilee|الداخل|المغار|الناصرة|ام الفحم|أم الفحم|حيفا|عكا|يافا|اللد|الرملة|الطيبة|الطيرة|سخنين|رهط|كفر قاسم|كفر كنا|كفر مندا|شفاعمرو|طمرة|باقة|عرابة|جلجولية|قلنسوة|مجد الكروم|دالية الكرمل|الرينة|النقب|الجليل/i;
+const WEST_BANK = /hebron|khalil|ramallah|bireh|nablus|jenin|tulkarm|tulkarem|qalqil|bethlehem|beit lahm|salfit|jericho|ariha|tubas|jerusalem|quds|الخليل|رام الله|البيرة|نابلس|جنين|طولكرم|قلقيلي|بيت لحم|سلفيت|أريحا|اريحا|طوباس|القدس/i;
+export function intlPhone(phone, ctx = "") {
+  let d = String(phone || "").replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (/^(970|972)\d{8,9}$/.test(d)) return d;
+  if (/^5\d{8}$/.test(d)) d = "0" + d;
+  if (!/^05\d{8}$/.test(d)) return d.length >= 9 ? d : "";
+  return (/^05[69]/.test(d) && (WEST_BANK.test(String(ctx || "")) || !INTERIOR.test(String(ctx || ""))) ? "970" : "972") + d.slice(1);
+}
+/** First phone-looking number in a text line (05x..., +970/+972..., 00970...). */
+export const phoneIn = (line) => (String(line || "").match(/(?:\+|00)?9[67]2[\s-]?5[\d\s-]{8,11}\d|\b05\d[\s-]?\d{3}[\s-]?\d{4}\b/) || [""])[0];
+/** wa.me link with a prefilled message. */
+export const waText = (intl, text) => { const l = waLink(intl); return l ? l + "?text=" + encodeURIComponent(text) : null; };
 export function igLink(v) {
   const s = String(v || "").trim();
   if (!s) return null;
