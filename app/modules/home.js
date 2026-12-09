@@ -66,6 +66,14 @@ const CSS = P.CSS + `
 .hm-dl .tx a,.hm-dl .tx b{font-weight:600}
 .hm-dl .ln{display:block;font-size:13.5px;color:var(--ink-3);overflow-wrap:anywhere}
 .hm-dl li.done .no{background:#E7F7F4;color:var(--teal-ink)}
+.hm-dl .fu{display:inline-block;font-size:12px;font-weight:600;line-height:1;padding:5px 9px;border-radius:999px;margin-inline-end:6px;vertical-align:middle;background:#E7F7F4;color:var(--teal-ink)}
+.hm-dl .fu.sara{background:#EFEAFB;color:#4B3A8C}
+.hm-dl .wa{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.hm-dl .wa a{flex:1 1 130px;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 12px;border-radius:10px;background:#1FAF5A;color:#fff;font-weight:600;font-size:15px;text-decoration:none}
+.hm-dl .wa a:hover{background:#178F49}
+.hm-dl .wa a:active{transform:translateY(1px)}
+.hm-dl .wa svg{width:18px;height:18px;flex:none}
+.hm-dl .nowa{font-size:12.5px;color:var(--muted);margin-top:6px}
 @media (min-width:900px){ .hm-grid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start} .hm-col{display:grid;gap:12px;align-content:start} }
 @media (max-width:899px){ .hm-col{display:contents} }`;
 
@@ -115,6 +123,10 @@ function updHTML(u, ctx) {
   return `<li class="hm-upd">${u.lead_id && ctx.hasModule("companies") ? `<a href="#/companies/${Number(u.lead_id)}">${body}</a>` : `<div>${body}</div>`}</li>`;
 }
 
+// First WhatsApp message to each shop on the list (Yazan 2026-12-09): one tap opens the chat with the text ready.
+const WA_MSGS = ["مرحبا", "يعطيكم العافية"];
+const WA_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2.9 2.4c.1.1 1.6 2.5 4 3.5 1.5.6 2 .7 2.8.6.4-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
+
 // Omar's daily list (ops/hub/005-daily-list.sql): replaces the Telegram list from 2026-11-15.
 function listPanel(ctx, dl, t) {
   if (!dl || !Array.isArray(dl.items) || !dl.items.length) return "";
@@ -129,7 +141,13 @@ function listPanel(ctx, dl, t) {
       const name = i.business_name || "";
       const title = i.lead_id && co ? `<a href="#/companies/${Number(i.lead_id)}">${esc(name || "الشركة")}</a>` : (name ? `<b>${esc(name)}</b>` : "");
       const chip = i.status ? ` <span class="pl-st ${esc((P.STATUS[i.status] || {}).c || "")}">${esc((P.STATUS[i.status] || {}).t || i.status)}</span>` : "";
-      return `<li class="${st ? "done" : ""}"><span class="no">${st ? "✓" : n + 1}</span><span class="tx">${title}${chip}<span class="ln">${esc(i.line || "")}</span></span></li>`;
+      let line = String(i.line || "");
+      const fm = line.match(/^\s*\[(متابعة\s+[^\]]+)\]\s*/);
+      if (fm) line = line.slice(fm[0].length);
+      const fu = fm ? `<span class="fu${/سارة/.test(fm[1]) ? " sara" : ""}">${esc(fm[1])}</span>` : "";
+      const intl = P.intlPhone(i.phone || P.phoneIn(i.line), [i.region, i.governorate, i.line].join(" "));
+      const wa = intl ? `<span class="wa">${WA_MSGS.map((m) => `<a href="${esc(P.waText(intl, m))}" target="_blank" rel="noopener noreferrer">${WA_ICON}${esc(m)}</a>`).join("")}</span>` : `<span class="nowa">ما في رقم واتساب لهالمحل.</span>`;
+      return `<li class="${st ? "done" : ""}"><span class="no">${st ? "✓" : n + 1}</span><span class="tx">${fu}${title}${chip}<span class="ln">${esc(line)}</span>${wa}</span></li>`;
     }).join("")}</ol></section>`;
 }
 
