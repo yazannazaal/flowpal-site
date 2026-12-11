@@ -74,6 +74,11 @@ const CSS = P.CSS + `
 .hm-dl .wa a:active{transform:translateY(1px)}
 .hm-dl .wa svg{width:18px;height:18px;flex:none}
 .hm-dl .nowa{font-size:12.5px;color:var(--muted);margin-top:6px}
+.hm-dl .auto{font-size:11px;font-weight:600;color:#4B3A8C;margin-inline-start:6px}
+.hm-dl .ct{display:block;font-size:12.5px;color:var(--muted);margin-top:3px}
+.hm-dl details.nt{margin-top:4px;font-size:13px}
+.hm-dl details.nt summary{cursor:pointer;color:var(--teal-ink);font-size:12.5px}
+.hm-dl details.nt div{background:var(--soft);border-radius:8px;padding:8px 10px;margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}
 @media (min-width:900px){ .hm-grid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start} .hm-col{display:grid;gap:12px;align-content:start} }
 @media (max-width:899px){ .hm-col{display:contents} }`;
 
@@ -135,19 +140,23 @@ function listPanel(ctx, dl, t) {
   const dayTxt = dl.day === t ? "اليوم" : esc(P.longDay(dl.day));
   return `<section class="panel hm-dl"><h2>قائمة عمر ${dayTxt} <span class="n">${dl.items.length}</span></h2>
     ${dl.intro ? `<p class="intro">${esc(dl.intro)}</p>` : ""}
-    <p class="prog">تواصلتي مع ${done} من ${dl.items.length}. افتحي الشركة وغيّري حالتها بعد ما تبعتي.</p>
+    <p class="prog">انبعت لـ ${done} من ${dl.items.length}. بعد أول رسالة، عمر بيعبّي الحالة والمتابعة والملاحظات تلقائياً من محادثة سارة، وبتقدر تعدّلها يدوياً من صفحة الشركة.</p>
     <ol class="hm-list">${dl.items.map((i, n) => {
       const st = i.status && i.status !== "new";
       const name = i.business_name || "";
       const title = i.lead_id && co ? `<a href="#/companies/${Number(i.lead_id)}">${esc(name || "الشركة")}</a>` : (name ? `<b>${esc(name)}</b>` : "");
-      const chip = i.status ? ` <span class="pl-st ${esc((P.STATUS[i.status] || {}).c || "")}">${esc((P.STATUS[i.status] || {}).t || i.status)}</span>` : "";
+      const chip = i.status ? ` <span class="pl-st ${esc((P.STATUS[i.status] || {}).c || "")}">${esc((P.STATUS[i.status] || {}).t || i.status)}</span>${st && i.status_source === "omar" ? `<span class="auto" title="عبّاها عمر من المحادثة">تلقائي</span>` : ""}` : "";
+      // Omar's automatic fields (ops/hub/013): last contact, next follow-up, last note
+      const ct = [i.last_contacted_at ? "آخر تواصل " + P.when(i.last_contacted_at) : "", i.next_follow_up ? "المتابعة: " + P.dueText(i.next_follow_up, t) : ""].filter(Boolean).join(" · ");
+      const nb = i.last_note && i.last_note.body ? String(i.last_note.body) : "";
+      const note = nb && !/^OWNER:/.test(nb) ? `<details class="nt"><summary>آخر ملاحظة${i.last_note.author ? " · " + esc(P.who(i.last_note.author)) : ""}</summary><div>${esc(nb)}</div></details>` : "";
       let line = String(i.line || "");
       const fm = line.match(/^\s*\[(متابعة\s+[^\]]+)\]\s*/);
       if (fm) line = line.slice(fm[0].length);
       const fu = fm ? `<span class="fu${/سارة/.test(fm[1]) ? " sara" : ""}">${esc(fm[1])}</span>` : "";
       const intl = P.intlPhone(i.phone || P.phoneIn(i.line), [i.region, i.governorate, i.line].join(" "));
       const wa = intl ? `<span class="wa">${WA_MSGS.map((m) => `<a href="${esc(P.waText(intl, m))}" target="_blank" rel="noopener noreferrer">${WA_ICON}${esc(m)}</a>`).join("")}</span>` : `<span class="nowa">ما في رقم واتساب لهالمحل.</span>`;
-      return `<li class="${st ? "done" : ""}"><span class="no">${st ? "✓" : n + 1}</span><span class="tx">${fu}${title}${chip}<span class="ln">${esc(line)}</span>${wa}</span></li>`;
+      return `<li class="${st ? "done" : ""}"><span class="no">${st ? "✓" : n + 1}</span><span class="tx">${fu}${title}${chip}<span class="ln">${esc(line)}</span>${st && ct ? `<span class="ct">${esc(ct)}</span>` : ""}${note}${wa}</span></li>`;
     }).join("")}</ol></section>`;
 }
 
