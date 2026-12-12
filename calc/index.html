@@ -93,12 +93,8 @@ input[type=number]{font:inherit;font-size:16px;width:100%;padding:10px;border:1p
 <section id="p-ai" hidden>
 <div class="grid">
 <div class="panel">
-<div class="field"><span class="lab">كم قناة بده؟</span>
-<div class="seg" id="a-ch"><button data-v="1" aria-pressed="false">1</button><button data-v="2" aria-pressed="true">2</button><button data-v="3" aria-pressed="false">3</button><button data-v="4" aria-pressed="false">4</button><button data-v="5" aria-pressed="false">5</button></div>
-<div class="hint">القنوات: إنستغرام، ماسنجر فيسبوك، واتساب… قناة وحدة أو قناتين بنفس السعر.</div></div>
-<div class="field"><span class="lab">قديش رسالة بيستقبل باليوم تقريباً؟</span>
-<div class="seg" id="a-vol"><button data-v="30" aria-pressed="true">لحد 30</button><button data-v="100" aria-pressed="false">لحد 100</button><button data-v="300" aria-pressed="false">لحد 300</button><button data-v="1000" aria-pressed="false">لحد 1,000</button></div>
-<div class="hint">أكثر من 1,000 رسالة باليوم: ارجعي لنا بسعر خاص.</div></div>
+<div class="field"><span class="lab">سعر واحد للكل</span>
+<div class="hint">النظام نفس مواصفات نظام الياسمين: بيجاوب على الاستفسارات، بياخد الطلبات وبيسجلهم بلوحة التحكم. السعر ما بيتغير حسب القنوات أو عدد الرسائل.</div></div>
 </div>
 <div class="quote" aria-live="polite">
 <h2>الموظف الذكي</h2>
@@ -106,8 +102,8 @@ input[type=number]{font:inherit;font-size:16px;width:100%;padding:10px;border:1p
 <div class="lines" id="a-lines"></div>
 <b>شو بيعمل:</b>
 <ul class="inc">
-<li>بيرد على الزباين 24 ساعة بلهجتهم، من معلومات المحل وأسعاره بس</li>
-<li>بياخذ الطلب لحد التأكيد ورقم الطلب</li>
+<li>بيجاوب على استفسارات الزباين بلهجتهم، من معلومات المحل وأسعاره بس</li>
+<li>بياخذ الطلب وبيسجّله بلوحة التحكم</li>
 <li>بيحوّل المحادثة لصاحب المحل لما الزبون يطلب إنسان أو عنده شكوى</li>
 <li>لوحة فيها الطلبات والمحادثات والإحصائيات</li>
 </ul>
@@ -126,7 +122,7 @@ const $=id=>document.getElementById(id);
 const fmt=n=>n.toLocaleString('en');
 const FX=3.35;
 const STORE_YEAR=1200, STORE_MONTH=129;
-let st={cycle:'year',ai:0},ai={ch:2,vol:30};
+let st={cycle:'year',ai:0};
 function seg(id,cb){const el=$(id);el.querySelectorAll('button').forEach(b=>b.onclick=()=>{el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));cb(b.dataset.v);});}
 function line(a,b){return `<div class="line"><span>${a}</span><b>${b}</b></div>`}
 function renderStore(){
@@ -142,18 +138,16 @@ function renderStore(){
   $('s-say').textContent=`المتجر الإلكتروني بـ${STORE_MONTH} شيكل بالشهر، وأول دفعة ${m} أشهر (${fmt(STORE_MONTH*m)} شيكل). ولو حابب تدفع سنوي بيصير ${fmt(STORE_YEAR)} شيكل بالسنة وبتوفّر ${fmt(STORE_MONTH*12-STORE_YEAR)} شيكل.`;
  }
 }
-const SETUP={1:600,2:600,3:705,4:810,5:915};
-const MONTH_BASE={1:140,2:140,3:147,4:154,5:161};
-const VOL_ADD={30:0,100:5,300:15,1000:55};
+// Yazan 2026-12-12: one price, same spec as the Al-Yasmeen system.
+const AI_SETUP=320, AI_DEPOSIT=150, AI_MONTH=100;
 function renderAI(){
- const setup=SETUP[ai.ch],mon=MONTH_BASE[ai.ch]+VOL_ADD[ai.vol];
- const dep=Math.round(setup*0.4),rest=setup-dep;
- $('a-big').innerHTML=`$${fmt(setup)} <small>تأسيس</small>`;
- $('a-lines').innerHTML=line('الاشتراك الشهري',`$${mon} (≈${fmt(Math.round(mon*FX/5)*5)} ₪)`)+line('دفعة أولى قبل البدء (40%)',`$${fmt(dep)} (≈${fmt(Math.round(dep*FX/5)*5)} ₪)`)+line('الباقي لما يشتغل',`$${fmt(rest)}`)+line('التأسيس بالشيكل تقريباً',`≈${fmt(Math.round(setup*FX/10)*10)} ₪`);
- $('a-say').textContent=`الموظف الذكي على ${ai.ch} ${ai.ch>2?'قنوات':ai.ch===2?'قناتين':'قناة'}: تأسيس ${setup} دولار مرة وحدة (بتدفع ${dep} دولار قبل ما نبلّش والباقي لما يشتغل)، واشتراك شهري ${mon} دولار بيشمل التشغيل والصيانة.`;
+ const rest=AI_SETUP-AI_DEPOSIT;
+ $('a-big').innerHTML=`$${fmt(AI_SETUP)} <small>تأسيس</small>`;
+ $('a-lines').innerHTML=line('الاشتراك الشهري',`$${AI_MONTH} (≈${fmt(Math.round(AI_MONTH*FX/5)*5)} ₪)`)+line('دفعة قبل ما نبلّش',`$${AI_DEPOSIT} (≈${fmt(Math.round(AI_DEPOSIT*FX/5)*5)} ₪)`)+line('الباقي عند استلام النظام',`$${rest} (≈${fmt(Math.round(rest*FX/5)*5)} ₪)`)+line('التأسيس بالشيكل تقريباً',`≈${fmt(Math.round(AI_SETUP*FX/10)*10)} ₪`);
+ $('a-say').textContent=`الموظف الذكي: تأسيس ${AI_SETUP} دولار مرة وحدة (بتدفع ${AI_DEPOSIT} دولار قبل ما نبلّش والباقي ${rest} دولار عند استلام النظام)، واشتراك شهري ${AI_MONTH} دولار بيشمل التشغيل والصيانة.`;
 }
 seg('s-cycle',v=>{st.cycle=v;renderStore()});$('s-months').oninput=renderStore;
-seg('a-ch',v=>{ai.ch=+v;renderAI()});seg('a-vol',v=>{ai.vol=+v;renderAI()});
+
 const tab=w=>{['store','ai'].forEach(k=>{$('t-'+k).setAttribute('aria-selected',k===w);$('p-'+k).hidden=k!==w;});};
 $('t-store').onclick=()=>tab('store');$('t-ai').onclick=()=>tab('ai');
 document.querySelectorAll('.copy').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText($(b.dataset.copy).textContent);b.textContent='انتسخت ✓';}catch(e){b.textContent='ظلّلي النص وانسخيه';}setTimeout(()=>b.textContent='نسخ الجملة',1800);});
