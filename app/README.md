@@ -14,6 +14,7 @@ Design and rules: ADR-002 and the database role script (001), both in the intern
 | `modules/followups.js` | المتابعات اليومية: one tab per product, overdue + today (+ next 7 days); تواصلت / أجّل / تاريخ. `hub_companies`, `hub_follow_up` |
 | `modules/sales.js` | التحليلات: product switcher. AI employee = Omar's KPIs (same formulas as `scripts/kpis.py`, `rpc('hub_sales_board')`) + the 8 statuses; other products = statuses + follow-ups; «مقارنة» = products side by side (`hub_companies`) |
 | `modules/inventory.js` | المخزون: tank showing how full Reem's store pool is (ready vs target), per-product counts, refill button, filters = the customers we look for (saved criteria Reem uses), store list. No phones / notes / prices. `hub_inventory`, `hub_inventory_request`, `hub_inventory_save_criteria` (SQL 008); data pushed by `ops/hub/inventory_sync.py` in the internal repo |
+| `modules/sara.js` | التواصل: Sara (WhatsApp sales assistant). Analytics (`hub_sara_overview`), «التدخل البشري» = chats where Sara stopped, with a wa.me link, take over / give back / done (`hub_sara_handoffs`, `hub_sara_pause`, `hub_sara_handoff_done`; a stop pushes a notification to `#/sara/human`), Sara's style settings (`hub_sara_settings_get/_set`, read by the live workflow). SQL 013 in the internal repo |
 | `modules/research.js` | Research summaries (`research_briefs`, read only; `source_path` never selected) |
 | `modules/content.js` | المحتوى: «تعديل» page `#/content/e/<slug>` (studio/editor.mjs) + «تعديل من …» badge (name from the data); approvals (`content_reviews` read; decisions only through `rpc('hub_content_decide')`) + week calendar (`rpc('hub_content_calendar', {p_from, p_to})`, read only, written by سلمى's sync) + calendar post page with the same approval buttons |
 | `studio/` | Content studio («تعديل» on a post, task 005): `fill.mjs` (render.py port, shared with the render worker), `fields.mjs`, `editor.mjs`, `tpl/` brand templates. See `studio/README.md`. Loaded only from the content tab; the SW caches it at runtime like a module |
@@ -43,7 +44,7 @@ Mock data is fake and nothing is saved. A module without a file (today: `finance
 `/subscribers/` is now a redirect to `/app/#/subscribers` (keeps the query and `#/s/<id>`).
 
 ## Add a module
-1. Add a row to `app_modules` (id, label, icon, sort, roles). Icon names the shell knows: users, wrench, chart, book, image, wallet, home, building, calendar-check.
+1. Add a row to `app_modules` (id, label, icon, sort, roles). Icon names the shell knows: users, wrench, chart, book, image, wallet, home, building, calendar-check, chat, headset.
    On a phone the bar shows the first 5 tabs; the rest go under «المزيد».
 2. Add `modules/<id>.js` exporting `async function mount(ctx)`.
    `ctx`: `el` (where to render), `path` (the part of the hash after `#/<id>/`), `base` (`#/<id>`), `sb` (Supabase client,
