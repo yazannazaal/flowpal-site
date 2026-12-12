@@ -36,7 +36,7 @@ const CSS = `
 .sa-wa{display:inline-flex;align-items:center;gap:6px;background:#1FAF5A;color:#fff!important;border-radius:999px;padding:7px 13px;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
 .sa-wa.sm{padding:5px 10px;font-size:12.5px}
 .sa-card{background:var(--card);border:1px solid var(--line);border-inline-start:4px solid #D9534F;border-radius:10px;padding:12px 14px;display:grid;gap:8px}
-.sa-card.k-call{border-inline-start-color:#5B6CCF} .sa-card.done{border-inline-start-color:var(--line);opacity:.85}
+.sa-card.k-call{border-inline-start-color:#5B6CCF} .sa-card.k-addon{border-inline-start-color:#C98B2B} .sa-card.done{border-inline-start-color:var(--line);opacity:.85}
 .sa-card h3{margin:0;font-size:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .sa-msg{background:var(--paper);border-radius:8px;padding:8px 10px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 .sa-msg small{display:block;color:var(--muted);font-size:12px;margin-bottom:3px}
@@ -55,7 +55,7 @@ const CSS = `
 const STAGE = { replied: "بالحديث", asked_price: "سأل عن السعر", interested: "مهتم", rejected: "رفض", escalated: "محوّل لإنسان" };
 const REASON = { price: "السعر", has_site: "عنده موقع", no_need: "مش محتاج", not_now: "مش هلأ", other: "سبب ثاني" };
 const PRODUCT = { store: "متجر إلكتروني", employee: "موظف ذكي", none: "لسا ما تحدد" };
-const KIND = { guard: "سارة مسكت ردها (فحص)", out_of_scope: "سؤال خارج صلاحيتها", call: "طلب اتصال", sara_off: "رسالة وسارة موقفة" };
+const KIND = { guard: "سارة مسكت ردها (فحص)", out_of_scope: "سؤال خارج صلاحيتها", call: "طلب اتصال", addon: "طلب إضافة للموظف الذكي", sara_off: "رسالة وسارة موقفة" };
 const TONE = [["friendly", "ودّية وقريبة", "زي هلأ: لطيفة وبسيطة"], ["professional", "مهنية", "رسمية أكثر شوي، بدون مزح"], ["casual", "عفوية", "زي ما بنحكي مع صاحب، جمل قصيرة"]];
 const LEN = [["short", "قصيرة", "جملة أو جملتين"], ["medium", "متوسطة", "لحد 4 جمل لما الموضوع بدو شرح"]];
 const EMOJI = [["few", "قليل", "إيموجي وحدة أحياناً 🌷"], ["none", "بدون", "ولا إيموجي"]];
@@ -73,6 +73,7 @@ function demoStore() {
   const day = (d) => { const x = new Date(); x.setDate(x.getDate() - d); return x.toISOString().slice(0, 10); };
   const s = { enabled: true, tone: "friendly", reply_len: "short", emoji: "few", store_on: true, employee_on: true, quiet_from: 22, quiet_to: 7, notify_calls: true, extra: "", updated_at: ago(30), history: [] };
   const hand = [
+    { id: 4, kind: "addon", addon: "بدو الموظف يرد على الفويسات", name: "ستايل تجريبي", incoming: "بيقدر يرد على الرسائل الصوتية؟", reply: "هاد إضافة، براجع الإدارة وبنقدّملك عرض سعر على النظام إن شاء الله", guard: null, stage: "interested", at: ago(0.1), wa: "https://wa.me/970590000006", phone9: "590000006", conversation_id: "c6", handled_at: null, paused: false },
     { id: 3, kind: "out_of_scope", name: "بوتيك تجريبي", incoming: "بدي خصم إذا أخدت المتجر والموظف مع بعض", reply: null, guard: null, stage: "escalated", at: ago(0.3), wa: "https://wa.me/970590000001", phone9: "590000001", conversation_id: "c3", handled_at: null, paused: false },
     { id: 2, kind: "call", name: "محل أزياء تجريبي", incoming: "ممكن حدا يتصل فيي بعد العصر؟", reply: "أكيد، رح يتواصل معك حدا من فريق المبيعات بأقرب وقت 🌷", guard: null, stage: "interested", at: ago(2), wa: "https://wa.me/970590000002", phone9: "590000002", conversation_id: "c2", handled_at: null, paused: false },
     { id: 1, kind: "guard", name: "إكسسوارات تجريبية", incoming: "كم سعر المتجر؟", reply: "المتجر بـ 999 شيكل", guard: "رقم مش من ملف المعرفة: 999", stage: "asked_price", at: ago(30), wa: "https://wa.me/970590000003", phone9: "590000003", conversation_id: "c1", handled_at: ago(26), handled_by: "dania", handled_note: "رديت عليه", paused: false },
@@ -84,7 +85,7 @@ function demoStore() {
       const sum = (k) => by_day.reduce((a, b) => a + b[k], 0);
       return { days, enabled: s.enabled, totals: { conversations: sum("conversations"), replies: sum("replies"), handoffs: sum("handoffs"), calls: 2, open: hand.filter((h) => !h.handled_at).length, interested: 5, asked_price: 7, rejected: 6, paused: paused.size },
         by_stage: { replied: 14, asked_price: 7, interested: 5, rejected: 6, escalated: 1 }, by_reason: { price: 2, has_site: 2, no_need: 1, not_now: 1 },
-        by_product: { store: 15, employee: 11, none: 7 }, by_kind: { out_of_scope: 2, call: 2, guard: 1 }, by_day,
+        by_product: { store: 15, employee: 11, none: 7 }, by_kind: { out_of_scope: 2, call: 2, addon: 1, guard: 1 }, by_day,
         recent: [
           { conversation_id: "c3", name: "بوتيك تجريبي", stage: "escalated", product: "store", at: ago(0.3), wa: "https://wa.me/970590000001", paused: paused.has("590000001") },
           { conversation_id: "c4", name: "متجر ملابس تجريبي", stage: "asked_price", product: "employee", at: ago(1), wa: "https://wa.me/970590000004", paused: false },
@@ -185,6 +186,7 @@ function card(h, open) {
   return `<article class="sa-card k-${esc(h.kind)}${open ? "" : " done"}" data-id="${h.id}">
     <h3>${esc(h.name || "تاجر بدون اسم")} <span class="chip">${esc(label(KIND, h.kind))}</span>${h.paused ? ` <span class="chip">إنتِ ماسكة المحادثة</span>` : ""}</h3>
     <span class="muted small">${esc(fmtDT(h.at))}${h.stage ? " · " + esc(label(STAGE, h.stage)) : ""}</span>
+    ${h.addon ? `<div class="sa-msg"><small>الإضافة اللي طلبها (بدها عرض سعر من الإدارة)</small>${esc(h.addon)}</div>` : ""}
     ${h.incoming ? `<div class="sa-msg"><small>آخر رسالة من التاجر</small>${esc(h.incoming)}</div>` : ""}
     ${h.reply ? `<div class="sa-msg"><small>${held ? "رد سارة اللي ما انبعت" : "رد سارة"}</small>${esc(h.reply)}</div>` : ""}
     ${held && h.guard ? `<span class="muted small">ليش انمسك: ${esc(h.guard)}</span>` : ""}
@@ -203,7 +205,7 @@ async function viewHuman(ctx, store) {
   if (!ctx.isCurrent()) return;
   ctx.el.innerHTML = `${subNav(ctx, "human", open.length)}
     <div class="page-head"><h1>التدخل البشري</h1><div class="tally"><span>مفتوحة <b>${open.length}</b></span></div></div>
-    <p class="muted small" style="margin-top:-6px">لما سارة توقف بمحادثة (سؤال خارج صلاحيتها، رد انمسك بالفحص، أو تاجر طلب اتصال) بيوصلك إشعار وبتظهر هون. افتحي المحادثة على واتساب، كمّلي مع التاجر، وبعدها اضغطي «تم».</p>
+    <p class="muted small" style="margin-top:-6px">لما سارة توقف بمحادثة (سؤال خارج صلاحيتها، رد انمسك بالفحص، تاجر طلب اتصال، أو طلب إضافة للموظف الذكي) بيوصلك إشعار وبتظهر هون. افتحي المحادثة على واتساب، كمّلي مع التاجر، وبعدها اضغطي «تم».</p>
     <div class="sa-grid">${open.length ? open.map((h) => card(h, true)).join("") : `<p class="empty">ولا محادثة بتستنّاكي 👌</p>`}</div>
     ${done.length ? `<details style="margin-top:16px"><summary class="muted">آخر اللي انحلّوا (${done.length})</summary><div class="sa-grid" style="margin-top:10px">${done.map((h) => card(h, false)).join("")}</div></details>` : ""}`;
   const all = [...open, ...done];
@@ -257,7 +259,7 @@ async function viewSettings(ctx, store) {
       <fieldset><legend>ساعات الهدوء</legend>
         <div class="sa-row">ما ترد من ${hours("quiet_from", s.quiet_from)} لـ ${hours("quiet_to", s.quiet_to)} <span class="muted small">(توقيت فلسطين)</span></div>
         <span class="muted small">الرسائل اللي بتيجي بهالوقت بترد عليها الصبح.</span></fieldset>
-      <fieldset><legend>الإشعارات</legend>
+      <fieldset><legend>الإشعارات (على التطبيق)</legend>
         <label class="sa-opt"><input type="checkbox" name="notify_calls" ${s.notify_calls ? "checked" : ""}><span>إشعار لما تاجر يطلب اتصال<small>إشعار وقفة سارة بيوصل دايماً</small></span></label></fieldset>
       <fieldset><legend>توجيهات إضافية لسارة</legend>
         <textarea class="i" name="extra" rows="4" maxlength="800" placeholder="مثلاً: ما تستعملي كلمة «حبيبتي»، واسألي عن عدد الطلبات بالأسبوع">${esc(s.extra || "")}</textarea>
