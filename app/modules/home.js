@@ -73,6 +73,8 @@ const CSS = P.CSS + `
 .hm-dl .wa a:hover{background:#178F49}
 .hm-dl .wa a:active{transform:translateY(1px)}
 .hm-dl .wa svg{width:18px;height:18px;flex:none}
+.hm-dl .wa.alt a{background:#fff;color:#178F49;border:1.5px solid #1FAF5A}.hm-dl .wag .wa a{min-height:40px}
+.hm-dl .wag{display:grid;gap:2px}.hm-dl .pre{flex:0 0 100%;font:600 12px/1 var(--f-body);color:var(--muted);direction:ltr;text-align:start;margin-top:4px}.hm-dl .pre.alt{margin-top:8px}
 .hm-dl .nowa{font-size:12.5px;color:var(--muted);margin-top:6px}
 .hm-dl .auto{font-size:11px;font-weight:600;color:#4B3A8C;margin-inline-start:6px}
 .hm-dl .ct{display:block;font-size:12.5px;color:var(--muted);margin-top:3px}
@@ -154,8 +156,12 @@ function listPanel(ctx, dl, t) {
       const fm = line.match(/^\s*\[(متابعة\s+[^\]]+)\]\s*/);
       if (fm) line = line.slice(fm[0].length);
       const fu = fm ? `<span class="fu${/سارة/.test(fm[1]) ? " sara" : ""}">${esc(fm[1])}</span>` : "";
-      const intl = P.intlPhone(i.phone || P.phoneIn(i.line), [i.region, i.governorate, i.line].join(" "));
-      const wa = intl ? `<span class="wa">${WA_MSGS.map((m) => `<a href="${esc(P.waText(intl, m))}" target="_blank" rel="noopener noreferrer">${WA_ICON}${esc(m)}</a>`).join("")}</span>` : `<span class="nowa">ما في رقم واتساب لهالمحل.</span>`;
+      const opts = P.waOptions(i.phone || P.phoneIn(i.line), [i.region, i.governorate, i.line].join(" "), i.wa_intl);
+      const msgs = (intl) => WA_MSGS.map((m) => `<a href="${esc(P.waText(intl, m))}" target="_blank" rel="noopener noreferrer">${WA_ICON}${esc(m)}</a>`).join("");
+      // 056/059: two prefixes, 970 first (the second row is the one to tap when the first chat does not open). A prefix learned from the shop's own reply shows alone.
+      const wa = !opts.length ? `<span class="nowa">ما في رقم واتساب لهالمحل.</span>`
+        : opts.length === 1 ? `<span class="wa">${msgs(opts[0].intl)}</span>`
+        : `<span class="wag">${opts.map((o, k) => `<span class="wa${k ? " alt" : ""}"><b class="pre${k ? " alt" : ""}">+${o.prefix}</b>${msgs(o.intl)}</span>`).join("")}<span class="nowa">ما انفتحت المحادثة؟ جرّبي الرقم التاني (بعد ما يرد المحل بيتحفظ الصح لحاله).</span></span>`;
       return `<li class="${st ? "done" : ""}"><span class="no">${st ? "✓" : n + 1}</span><span class="tx">${fu}${title}${chip}<span class="ln">${esc(line)}</span>${st && ct ? `<span class="ct">${esc(ct)}</span>` : ""}${note}${wa}</span></li>`;
     }).join("")}</ol></section>`;
 }
