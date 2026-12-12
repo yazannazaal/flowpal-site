@@ -1,7 +1,8 @@
 // Module "sara" (التواصل): Sara, the WhatsApp sales assistant, on the sales dashboard.
 //   #/sara           analytics (conversations, replies, stops, stages, rejection reasons, per day, recent chats)
 //   #/sara/human     human intervention: chats where Sara stopped, link to the WhatsApp chat, take over / give back / done
-//   #/sara/settings  Sara's style and extra options (read by the live workflow on every message)
+//   #/sara/followups follow-up drafts for chats that went quiet (hub_sara_followups / hub_sara_followup_done, SQL 015)
+//   #/sara/settings  Sara's style and extra options + «دروس سارة» (taught answers, SQL 016: hub_sara_teach / _lessons / _lesson_set)
 // Data only through rpc hub_sara_overview / hub_sara_handoffs / hub_sara_handoff_done / hub_sara_pause /
 // hub_sara_settings_get / hub_sara_settings_set (each checks hub_can('sara')). A stop also pushes a notification
 // (013-sara.sql) that opens #/sara/human. ?demo: fake data in memory, nothing is saved.
@@ -50,6 +51,15 @@ const CSS = `
 .sa-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .sa-switch{display:flex;gap:10px;align-items:center;font-weight:600}
 .sa-fixed{font-size:13px;color:var(--muted);background:var(--soft);border-radius:8px;padding:8px 10px}
+.sa-dlg{border:none;border-radius:14px;padding:18px;max-width:min(560px,94vw);width:100%;box-shadow:0 10px 40px #0004}
+.sa-dlg::backdrop{background:#0E1F2699}
+.sa-dlg form{display:grid;gap:10px}
+.sa-dlg textarea{min-height:96px}
+.sa-lessons{margin-top:18px}
+.sa-les{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:6px}
+.sa-les.off{opacity:.6}
+.sa-les q{font-size:13px;color:var(--muted);quotes:none}
+.sa-draft{background:var(--paper);border-radius:8px;padding:8px 10px;font-size:14px;white-space:pre-wrap}
 @media (min-width:900px){.sa-grid{grid-template-columns:1fr 1fr}}`;
 
 const STAGE = { replied: "بالحديث", asked_price: "سأل عن السعر", interested: "مهتم", rejected: "رفض", escalated: "محوّل لإنسان" };
@@ -79,7 +89,14 @@ function demoStore() {
     { id: 1, kind: "guard", name: "إكسسوارات تجريبية", incoming: "كم سعر المتجر؟", reply: "المتجر بـ 999 شيكل", guard: "رقم مش من ملف المعرفة: 999", stage: "asked_price", at: ago(30), wa: "https://wa.me/970590000003", phone9: "590000003", conversation_id: "c1", handled_at: ago(26), handled_by: "dania", handled_note: "رديت عليه", paused: false },
   ];
   const paused = new Set();
+  const lessons = [{ id: 1, question: "عندكم توصيل؟", answer: "التوصيل بيكون من المحل نفسه، إحنا بنعمل الموقع والطلبات بس.", product: null, by: "dania", at: ago(40), active: true }];
+  const fups = [{ conversation_id: "f1", name: "متجر تجريبي", phone9: "590000007", product: "employee", due: ago(-1), overdue: false, reason: "ما رد من يومين", next_step: "يسأل عن الديمو", draft: "مرحبا 🌷 بدي أتأكد إذا الديمو وصلك وإذا عندك أي سؤال؟", wa: "https://wa.me/970590000007?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7" }];
   demo = {
+    async teach(id, answer, question) { const h = hand.find((x) => x.id === id); lessons.unshift({ id: Date.now(), question: question || h.incoming, answer, product: null, by: "dania", at: new Date().toISOString(), active: true }); await this.done(id, "علّمت سارة: " + answer.slice(0, 60)); },
+    async lessons(active) { return lessons.filter((l) => l.active === active); },
+    async lessonSet(id, active, answer) { const l = lessons.find((x) => x.id === id); if (active != null) l.active = active; if (answer) l.answer = answer; },
+    async followups() { return fups.slice(); },
+    async followupDone(conv) { const i = fups.findIndex((x) => x.conversation_id === conv); if (i >= 0) fups.splice(i, 1); },
     async overview(days) {
       const by_day = Array.from({ length: Math.min(days, 14) }, (_, i) => ({ day: day(Math.min(days, 14) - 1 - i), replies: 6 + ((i * 7) % 11), handoffs: i % 3, conversations: 4 + (i % 5) }));
       const sum = (k) => by_day.reduce((a, b) => a + b[k], 0);
@@ -112,6 +129,11 @@ function liveStore(sb) {
     pause: async (phone9, on, conv, name) => ok(await sb.rpc("hub_sara_pause", { p_phone: phone9, p_on: on, p_conversation: conv || null, p_name: name || null })),
     settings: async () => ok(await sb.rpc("hub_sara_settings_get")),
     save: async (p) => ok(await sb.rpc("hub_sara_settings_set", { p })),
+    teach: async (id, answer, question) => ok(await sb.rpc("hub_sara_teach", { p_event: id, p_answer: answer, p_question: question || null })),
+    lessons: async (active) => ok(await sb.rpc("hub_sara_lessons", { p_active: active })) || [],
+    lessonSet: async (id, active, answer) => ok(await sb.rpc("hub_sara_lesson_set", { p_id: id, p_active: active, p_answer: answer || null })),
+    followups: async () => ok(await sb.rpc("hub_sara_followups", { p_days: 2 })) || [],
+    followupDone: async (conv, status) => ok(await sb.rpc("hub_sara_followup_done", { p_conv: conv, p_status: status || "sent" })),
   };
 }
 
@@ -128,6 +150,7 @@ function subNav(ctx, cur, open) {
   return `<nav class="sa-sub" aria-label="أقسام التواصل">
     <a href="${ctx.base}" ${cur === "" ? 'aria-current="page"' : ""}>التحليلات</a>
     <a href="${ctx.base}/human" ${cur === "human" ? 'aria-current="page"' : ""}>التدخل البشري${open ? ` <span class="sa-badge">${open}</span>` : ""}</a>
+    <a href="${ctx.base}/followups" ${cur === "followups" ? 'aria-current="page"' : ""}>المتابعات</a>
     <a href="${ctx.base}/settings" ${cur === "settings" ? 'aria-current="page"' : ""}>إعدادات سارة</a></nav>`;
 }
 
@@ -180,6 +203,51 @@ async function viewOverview(ctx, store) {
   ctx.el.querySelectorAll("[data-days]").forEach((b) => b.addEventListener("click", () => { ui.days = +b.dataset.days; viewOverview(ctx, store).catch((e) => toast(errText(e))); }));
 }
 
+/* ---------- teach Sara (dialog lives on <body> so the 60 s refresh of the list never wipes what is being typed) ---------- */
+function teachDialog(h, store, after) {
+  if (!h) return;
+  const d = document.createElement("dialog"); d.className = "sa-dlg"; d.setAttribute("aria-labelledby", "saTT");
+  d.innerHTML = `<form method="dialog" novalidate><h2 id="saTT" style="margin:0">علّمي سارة</h2>
+    <p class="muted small" style="margin:0">اكتبي الجواب الصح مرة وحدة، وسارة بتستعمله لما يجي نفس السؤال أو شي قريب منه. الجواب ما بيلغي القواعد الثابتة (السعر، بدون وعود).</p>
+    <label class="f" for="saQ">السؤال (بتقدري تعدّليه)</label><textarea class="i" id="saQ" rows="2" maxlength="600">${esc(h.incoming || "")}</textarea>
+    <label class="f" for="saA">الجواب اللي بدك سارة تحكيه</label><textarea class="i" id="saA" rows="4" maxlength="800" placeholder="مثلاً: التوصيل بيكون من المحل نفسه..."></textarea>
+    <div class="err" id="saTE" role="alert"></div>
+    <div class="row-btns"><button class="btn" type="submit" id="saTS">احفظي الجواب</button><button class="btn-line" type="button" id="saTC">إلغاء</button></div></form>`;
+  document.body.appendChild(d); d.showModal();
+  const close = () => { d.close(); d.remove(); };
+  d.querySelector("#saTC").onclick = close; d.addEventListener("cancel", () => d.remove());
+  d.querySelector("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const q = d.querySelector("#saQ").value.trim(), a = d.querySelector("#saA").value.trim();
+    if (!q || !a) { d.querySelector("#saTE").textContent = "اكتبي السؤال والجواب."; return; }
+    d.querySelector("#saTS").disabled = true;
+    try { await store.teach(h.id, a, q); close(); toast("تعلّمت سارة الجواب، وانحلّت الوقفة"); await after(); }
+    catch (x) { d.querySelector("#saTE").textContent = errText(x); d.querySelector("#saTS").disabled = false; }
+  });
+}
+
+/* ---------- follow-ups ---------- */
+async function viewFollowups(ctx, store) {
+  const [list, open] = await Promise.all([store.followups(), store.handoffs(true).catch(() => [])]);
+  if (!ctx.isCurrent()) return;
+  ctx.el.innerHTML = `${subNav(ctx, "followups", open.length)}
+    <div class="page-head"><h1>المتابعات</h1><div class="tally"><span>بتستنّاكي <b>${list.length}</b></span></div></div>
+    <p class="muted small" style="margin-top:-6px">تجار سكتوا بنص المحادثة. سارة جهّزت رسالة متابعة لكل واحد: اضغطي «افتحي واتساب» (الرسالة بتنفتح جاهزة)، وبعد ما تبعتيها اضغطي «انبعتت».</p>
+    <div class="sa-grid">${list.length ? list.map((f) => `<article class="sa-card" style="border-inline-start-color:var(--teal)">
+      <h3>${esc(f.name || "تاجر بدون اسم")} ${f.product ? `<span class="chip">${esc(label(PRODUCT, f.product === "ai_employee" ? "employee" : f.product === "online_store" ? "store" : f.product))}</span>` : ""}${f.overdue ? ` <span class="chip" style="background:#FDECEA;color:#9B2C27">متأخرة</span>` : ""}</h3>
+      <span class="muted small">${esc(fmtDT(f.due))}${f.reason ? " · " + esc(f.reason) : ""}${f.next_step ? " · الخطوة الجاية: " + esc(f.next_step) : ""}</span>
+      ${f.draft ? `<div class="sa-msg"><small>مسودة الرسالة</small>${esc(f.draft)}</div>` : ""}
+      <div class="sa-acts">${waBtn(f.wa)}<button class="btn" type="button" data-fdone="${esc(f.conversation_id)}">انبعتت</button>
+        <button class="btn-line" type="button" data-fcancel="${esc(f.conversation_id)}">ألغي</button></div></article>`).join("") : `<p class="empty">ما في متابعات اليوم 👌</p>`}</div>`;
+  ctx.el.onclick = async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const conv = b.dataset.fdone || b.dataset.fcancel; if (!conv) return;
+    b.disabled = true;
+    try { await store.followupDone(conv, b.dataset.fdone ? "sent" : "cancelled"); toast("تمام"); await viewFollowups(ctx, store); }
+    catch (x) { b.disabled = false; toast(errText(x)); }
+  };
+}
+
 /* ---------- human intervention ---------- */
 function card(h, open) {
   const held = h.kind === "guard" && h.reply;
@@ -194,6 +262,7 @@ function card(h, open) {
         ${held ? `<button class="btn-line" type="button" data-copy="${h.id}">انسخي الرد</button>` : ""}
         ${h.phone9 ? (h.paused ? `<button class="btn-line" type="button" data-pause="0" data-p="${esc(h.phone9)}">رجّعيها لسارة</button>`
                               : `<button class="btn-line" type="button" data-pause="1" data-p="${esc(h.phone9)}" data-c="${esc(h.conversation_id || "")}" data-n="${esc(h.name || "")}">أنا بكمّل (وقّفي سارة هون)</button>`) : ""}
+        ${h.incoming ? `<button class="btn-line" type="button" data-teach="${h.id}">علّمي سارة</button>` : ""}
         <button class="btn" type="button" data-done="${h.id}">تم</button></div>`
       : `<span class="muted small">انحلّت ${esc(fmtDT(h.handled_at))}${h.handled_by ? " · " + esc(who(h.handled_by)) : ""}${h.handled_note ? " · " + esc(h.handled_note) : ""}</span>
          <div class="sa-acts">${waBtn(h.wa, true)}${h.phone9 && h.paused ? `<button class="btn-line" type="button" data-pause="0" data-p="${esc(h.phone9)}">رجّعيها لسارة</button>` : ""}</div>`}
@@ -217,6 +286,7 @@ async function viewHuman(ctx, store) {
         await navigator.clipboard.writeText(h.reply || ""); toast("انسخ الرد");
         return;
       }
+      if (b.dataset.teach) { teachDialog(all.find((x) => String(x.id) === b.dataset.teach), store, () => viewHuman(ctx, store)); return; }
       b.disabled = true;
       if (b.dataset.done) {
         const note = prompt("ملاحظة قصيرة (اختياري): شو صار؟", "");
@@ -268,6 +338,29 @@ async function viewSettings(ctx, store) {
       <div class="err" id="saErr" role="alert"></div>
       <div class="sa-row"><button class="btn" type="submit" id="saSave">حفظ</button></div>
     </form>`;
+  const box = document.createElement("section"); box.className = "sa-lessons panel";
+  ctx.el.appendChild(box);
+  const drawLessons = async () => {
+    const [on, off] = await Promise.all([store.lessons(true), store.lessons(false)]);
+    if (!ctx.isCurrent()) return;
+    const one = (l) => `<div class="sa-les${l.active ? "" : " off"}"><q>سؤال: ${esc(l.question)}</q><div>${esc(l.answer)}</div>
+      <div class="sa-acts"><span class="muted small">${esc(who(l.by))} · ${esc(fmtDT(l.at))}</span>
+      <button class="btn-line" type="button" data-les-edit="${l.id}" data-a="${esc(l.answer)}">تعديل</button>
+      <button class="btn-line" type="button" data-les-toggle="${l.id}" data-on="${l.active ? 0 : 1}">${l.active ? "إيقاف" : "تفعيل"}</button></div></div>`;
+    box.innerHTML = `<h2>دروس سارة</h2><p class="muted small" style="margin-top:-4px">أجوبة علّمتيها لسارة من «التدخل البشري». آخر 40 درس مفعّل بتشوفهم سارة.</p>
+      <div class="sa-grid">${on.length ? on.map(one).join("") : `<p class="empty">لسا ما علّمتي سارة شي</p>`}</div>
+      ${off.length ? `<details style="margin-top:12px"><summary class="muted">الدروس الموقوفة (${off.length})</summary><div class="sa-grid" style="margin-top:8px">${off.map(one).join("")}</div></details>` : ""}`;
+  };
+  box.addEventListener("click", async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    try {
+      if (b.dataset.lesToggle) await store.lessonSet(+b.dataset.lesToggle, b.dataset.on === "1", null);
+      else if (b.dataset.lesEdit) { const a = prompt("عدّلي الجواب:", b.dataset.a); if (!a || !a.trim()) return; await store.lessonSet(+b.dataset.lesEdit, null, a.trim()); }
+      else return;
+      toast("تمام"); await drawLessons();
+    } catch (x) { toast(errText(x)); }
+  });
+  drawLessons().catch((x) => { box.innerHTML = `<p class="err">${esc(errText(x))}</p><p class="muted small">إذا ما انشغّل 016-sara-lessons.sql لسا، هاد القسم بيظهر بعد تشغيله.</p>`; });
   const f = $("#saForm", ctx.el);
   f.extra.addEventListener("input", () => { $("#saCount", ctx.el).textContent = f.extra.value.length; });
   f.addEventListener("submit", async (e) => {
@@ -293,7 +386,8 @@ export async function mount(ctx) {
   if (sub === "human") {
     await viewHuman(ctx, store);
     // the list is what Dania acts on: refresh it every minute while she is on it
-    const t = setInterval(() => { if (!ctx.isCurrent()) return clearInterval(t); if (!document.hidden) viewHuman(ctx, store).catch(() => {}); }, 60000);
-  } else if (sub === "settings") await viewSettings(ctx, store);
+    const t = setInterval(() => { if (!ctx.isCurrent()) return clearInterval(t); if (!document.hidden && !document.querySelector("dialog.sa-dlg[open]")) viewHuman(ctx, store).catch(() => {}); }, 60000);
+  } else if (sub === "followups") await viewFollowups(ctx, store);
+  else if (sub === "settings") await viewSettings(ctx, store);
   else await viewOverview(ctx, store);
 }
