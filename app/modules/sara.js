@@ -11,6 +11,7 @@ import { $, esc, fmtDT, useStyle, ok, toast, errText, safeUrl, who } from "../li
 const CSS = `
 .sa-sub{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
 .sa-sub a{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 13px;font-size:14px;text-decoration:none;color:var(--ink);display:inline-flex;gap:6px;align-items:center}
+.sa-teach-top{margin-inline-start:auto;padding:6px 14px;font-size:14px}
 .sa-sub a[aria-current="page"]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .sa-badge{background:#D9534F;color:#fff;border-radius:999px;font:600 11px/1 var(--f-body);padding:3px 6px}
 .sa-off{background:#FDECEA;color:#9B2C27;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:14px}
@@ -93,6 +94,7 @@ function demoStore() {
   const fups = [{ conversation_id: "f1", name: "متجر تجريبي", phone9: "590000007", product: "employee", due: ago(-1), overdue: false, reason: "ما رد من يومين", next_step: "يسأل عن الديمو", draft: "مرحبا 🌷 بدي أتأكد إذا الديمو وصلك وإذا عندك أي سؤال؟", wa: "https://wa.me/970590000007?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7" }];
   demo = {
     async teach(id, answer, question) { const h = hand.find((x) => x.id === id); lessons.unshift({ id: Date.now(), question: question || h.incoming, answer, product: null, by: "dania", at: new Date().toISOString(), active: true }); await this.done(id, "علّمت سارة: " + answer.slice(0, 60)); },
+    async lessonAdd(situation, answer, product) { lessons.unshift({ id: Date.now(), question: situation, answer, product: product || null, by: "dania", at: new Date().toISOString(), active: true }); },
     async lessons(active) { return lessons.filter((l) => l.active === active); },
     async lessonSet(id, active, answer) { const l = lessons.find((x) => x.id === id); if (active != null) l.active = active; if (answer) l.answer = answer; },
     async followups() { return fups.slice(); },
@@ -130,6 +132,7 @@ function liveStore(sb) {
     settings: async () => ok(await sb.rpc("hub_sara_settings_get")),
     save: async (p) => ok(await sb.rpc("hub_sara_settings_set", { p })),
     teach: async (id, answer, question) => ok(await sb.rpc("hub_sara_teach", { p_event: id, p_answer: answer, p_question: question || null })),
+    lessonAdd: async (situation, answer, product) => ok(await sb.rpc("hub_sara_lesson_add", { p_situation: situation, p_answer: answer, p_product: product || null })),
     lessons: async (active) => ok(await sb.rpc("hub_sara_lessons", { p_active: active })) || [],
     lessonSet: async (id, active, answer) => ok(await sb.rpc("hub_sara_lesson_set", { p_id: id, p_active: active, p_answer: answer || null })),
     followups: async () => ok(await sb.rpc("hub_sara_followups", { p_days: 2 })) || [],
@@ -151,7 +154,8 @@ function subNav(ctx, cur, open) {
     <a href="${ctx.base}" ${cur === "" ? 'aria-current="page"' : ""}>التحليلات</a>
     <a href="${ctx.base}/human" ${cur === "human" ? 'aria-current="page"' : ""}>التدخل البشري${open ? ` <span class="sa-badge">${open}</span>` : ""}</a>
     <a href="${ctx.base}/followups" ${cur === "followups" ? 'aria-current="page"' : ""}>المتابعات</a>
-    <a href="${ctx.base}/settings" ${cur === "settings" ? 'aria-current="page"' : ""}>إعدادات سارة</a></nav>`;
+    <a href="${ctx.base}/settings" ${cur === "settings" ? 'aria-current="page"' : ""}>إعدادات سارة</a>
+    <button class="btn sa-teach-top" type="button" data-teach-new>＋ علّمي سارة</button></nav>`;
 }
 
 function bars(obj, map, cls = "") {
@@ -205,12 +209,13 @@ async function viewOverview(ctx, store) {
 
 /* ---------- teach Sara (dialog lives on <body> so the 60 s refresh of the list never wipes what is being typed) ---------- */
 function teachDialog(h, store, after) {
-  if (!h) return;
+  const add = !h;   // no stop card = «علّمي سارة» from the page header: free situation + answer + product
   const d = document.createElement("dialog"); d.className = "sa-dlg"; d.setAttribute("aria-labelledby", "saTT");
   d.innerHTML = `<form method="dialog" novalidate><h2 id="saTT" style="margin:0">علّمي سارة</h2>
     <p class="muted small" style="margin:0">اكتبي الجواب الصح مرة وحدة، وسارة بتستعمله لما يجي نفس السؤال أو شي قريب منه. الجواب ما بيلغي القواعد الثابتة (السعر، بدون وعود).</p>
-    <label class="f" for="saQ">السؤال (بتقدري تعدّليه)</label><textarea class="i" id="saQ" rows="2" maxlength="600">${esc(h.incoming || "")}</textarea>
-    <label class="f" for="saA">الجواب اللي بدك سارة تحكيه</label><textarea class="i" id="saA" rows="4" maxlength="800" placeholder="مثلاً: التوصيل بيكون من المحل نفسه..."></textarea>
+    <label class="f" for="saQ">${add ? "الحالة أو السؤال" : "السؤال (بتقدري تعدّليه)"}</label><textarea class="i" id="saQ" rows="2" maxlength="600" ${add ? 'placeholder="مثلاً: التاجر بسأل إذا بنعمل توصيل، أو بقول «بفكر وبرجعلك»"' : ""}>${esc(add ? "" : h.incoming || "")}</textarea>
+    <label class="f" for="saA">${add ? "كيف تتصرف أو تجاوب" : "الجواب اللي بدك سارة تحكيه"}</label><textarea class="i" id="saA" rows="4" maxlength="800" placeholder="مثلاً: التوصيل بيكون من المحل نفسه..."></textarea>
+    ${add ? `<label class="f" for="saP">لأي منتج</label><select class="i" id="saP"><option value="">الاثنين</option><option value="store">المتجر الإلكتروني</option><option value="employee">الموظف الذكي</option></select>` : ""}
     <div class="err" id="saTE" role="alert"></div>
     <div class="row-btns"><button class="btn" type="submit" id="saTS">احفظي الجواب</button><button class="btn-line" type="button" id="saTC">إلغاء</button></div></form>`;
   document.body.appendChild(d); d.showModal();
@@ -221,7 +226,11 @@ function teachDialog(h, store, after) {
     const q = d.querySelector("#saQ").value.trim(), a = d.querySelector("#saA").value.trim();
     if (!q || !a) { d.querySelector("#saTE").textContent = "اكتبي السؤال والجواب."; return; }
     d.querySelector("#saTS").disabled = true;
-    try { await store.teach(h.id, a, q); close(); toast("تعلّمت سارة الجواب، وانحلّت الوقفة"); await after(); }
+    try {
+      if (add) { await store.lessonAdd(q, a, d.querySelector("#saP").value); close(); toast("تعلّمت سارة، وبتستعمله من الرسالة الجاية"); }
+      else { await store.teach(h.id, a, q); close(); toast("تعلّمت سارة الجواب، وانحلّت الوقفة"); }
+      await after();
+    }
     catch (x) { d.querySelector("#saTE").textContent = errText(x); d.querySelector("#saTS").disabled = false; }
   });
 }
@@ -343,7 +352,7 @@ async function viewSettings(ctx, store) {
   const drawLessons = async () => {
     const [on, off] = await Promise.all([store.lessons(true), store.lessons(false)]);
     if (!ctx.isCurrent()) return;
-    const one = (l) => `<div class="sa-les${l.active ? "" : " off"}"><q>سؤال: ${esc(l.question)}</q><div>${esc(l.answer)}</div>
+    const one = (l) => `<div class="sa-les${l.active ? "" : " off"}"><q>${l.product ? `<span class="chip">${esc(label(PRODUCT, l.product))}</span> ` : ""}سؤال: ${esc(l.question)}</q><div>${esc(l.answer)}</div>
       <div class="sa-acts"><span class="muted small">${esc(who(l.by))} · ${esc(fmtDT(l.at))}</span>
       <button class="btn-line" type="button" data-les-edit="${l.id}" data-a="${esc(l.answer)}">تعديل</button>
       <button class="btn-line" type="button" data-les-toggle="${l.id}" data-on="${l.active ? 0 : 1}">${l.active ? "إيقاف" : "تفعيل"}</button></div></div>`;
@@ -383,6 +392,10 @@ export async function mount(ctx) {
   useStyle("sara", CSS);
   const store = ctx.demo ? demoStore() : liveStore(ctx.sb);
   const sub = (ctx.path || "").split("/")[0];
+  ctx.el.addEventListener("click", (e) => {
+    if (!e.target.closest("[data-teach-new]")) return;
+    teachDialog(null, store, async () => { if (sub === "settings") await viewSettings(ctx, store); });
+  });
   if (sub === "human") {
     await viewHuman(ctx, store);
     // the list is what Dania acts on: refresh it every minute while she is on it
