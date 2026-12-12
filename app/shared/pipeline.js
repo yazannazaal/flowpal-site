@@ -77,6 +77,21 @@ export function intlPhone(phone, ctx = "") {
   if (!/^05\d{8}$/.test(d)) return d.length >= 9 ? d : "";
   return (/^05[69]/.test(d) && (WEST_BANK.test(String(ctx || "")) || !INTERIOR.test(String(ctx || ""))) ? "970" : "972") + d.slice(1);
 }
+/** WhatsApp numbers to offer for a shop (Yazan 2026-12-12). `learned` = the real number the shop wrote to us from (hub_daily_list.wa_intl):
+ *  when it exists it is the only option. Otherwise by the first digits: 050/051/052/053/054/055/058/057 = Israeli, always 972;
+ *  056/059 can be registered on either side, so both are offered (970 first) and Dania taps the other one if the first does not open.
+ *  Anything that is not a 05x mobile number keeps the old single guess (intlPhone). Returns [{ intl, prefix }]. */
+export function waOptions(phone, ctx = "", learned = "") {
+  const l = String(learned || "").replace(/\D/g, "");
+  if (/^97[02]5\d{8}$/.test(l)) return [{ intl: l, prefix: l.slice(0, 3), learned: true }];
+  let d = String(phone || "").replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (/^97[02]5\d{8}$/.test(d)) d = "0" + d.slice(3);
+  else if (/^5\d{8}$/.test(d)) d = "0" + d;
+  if (!/^05\d{8}$/.test(d)) { const one = intlPhone(phone, ctx); return one.length >= 10 && !/^0/.test(one) ? [{ intl: one, prefix: one.slice(0, 3) }] : []; }
+  const rest = d.slice(1);
+  return /^05[69]/.test(d) ? [{ intl: "970" + rest, prefix: "970" }, { intl: "972" + rest, prefix: "972" }] : [{ intl: "972" + rest, prefix: "972" }];
+}
 /** First phone-looking number in a text line (05x..., +970/+972..., 00970...). */
 export const phoneIn = (line) => (String(line || "").match(/(?:\+|00)?9[67]2[\s-]?5[\d\s-]{8,11}\d|\b05\d[\s-]?\d{3}[\s-]?\d{4}\b/) || [""])[0];
 /** wa.me link with a prefilled message. */
