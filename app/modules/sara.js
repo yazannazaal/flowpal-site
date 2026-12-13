@@ -3,7 +3,7 @@
 //   #/sara/human     human intervention: chats where Sara stopped, link to the WhatsApp chat, take over / give back / done
 //   #/sara/followups follow-up drafts for chats that went quiet (hub_sara_followups / hub_sara_followup_done, SQL 015)
 //   #/sara/settings  Sara's style and extra options + «دروس سارة» (taught answers, SQL 016: hub_sara_teach / _lessons / _lesson_set)
-// Data only through rpc hub_sara_overview / hub_sara_handoffs / hub_sara_handoff_done / hub_sara_pause /
+// Data only through rpc hub_sara_overview / hub_sara_convs / hub_sara_handoffs / hub_sara_handoff_done / hub_sara_pause /
 // hub_sara_settings_get / hub_sara_settings_set (each checks hub_can('sara')). A stop also pushes a notification
 // (013-sara.sql) that opens #/sara/human. ?demo: fake data in memory, nothing is saved.
 import { $, esc, fmtDT, useStyle, ok, toast, errText, safeUrl, who } from "../lib.js";
@@ -20,6 +20,14 @@ const CSS = `
 .sa-kpi b{display:block;font:700 26px/1.15 var(--f-head)}
 .sa-kpi span{font-size:13px;color:var(--muted)}
 .sa-kpi.warn b{color:#B3261E}
+button.sa-kpi,a.sa-kpi{text-align:start;font:inherit;color:inherit;cursor:pointer;text-decoration:none;display:block}
+.sa-kpi[aria-pressed="true"],.sa-bar[aria-pressed="true"]{outline:2px solid var(--teal)}
+button.sa-bar{background:none;border:0;padding:3px 0;font:inherit;color:inherit;text-align:start;cursor:pointer;width:100%}
+button.sa-bar:hover{background:var(--card)}
+.sa-conv-h{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.sa-conv-h button{font-size:13px}
+.sa-q{margin:6px 0 0;font-size:13px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.sa-q b{color:inherit;font-weight:600}
 .sa-grid{display:grid;gap:14px}
 .sa-bars{display:grid;gap:8px}
 .sa-bar{display:grid;grid-template-columns:110px 1fr 34px;gap:8px;align-items:center;font-size:13.5px}
@@ -74,7 +82,31 @@ const PERIODS = [[1, "اليوم"], [7, "7 أيام"], [30, "30 يوم"]];
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const hh = (h) => String(h).padStart(2, "0") + ":00";
 
-const ui = { days: 7 };
+const ui = { days: 7, sel: "" };
+// what each clickable statistic filters on (same keys as the RPC hub_sara_convs)
+function selFilter(sel) {
+  const [g, k] = [sel.slice(0, sel.indexOf(":")), sel.slice(sel.indexOf(":") + 1)];
+  if (g === "kpi") return k === "conversations" ? {} : { stage: k };
+  if (g === "stage") return { stage: k };
+  if (g === "reason") return { stage: "rejected", reason: k };
+  if (g === "product") return { product: k };
+  if (g === "kind") return { kind: k };
+  return {};
+}
+function selTitle(sel) {
+  const g = sel.slice(0, sel.indexOf(":")), k = sel.slice(sel.indexOf(":") + 1);
+  if (g === "kpi") return k === "conversations" ? "كل المحادثات" : label(STAGE, k);
+  if (g === "reason") return "رفضوا: " + label(REASON, k);
+  if (g === "product") return "المنتج: " + label(PRODUCT, k);
+  if (g === "kind") return "وقفت سارة: " + label(KIND, k);
+  return label(STAGE, k);
+}
+function convCard(r) {
+  const meta = [label(STAGE, r.stage), r.reason ? label(REASON, r.reason) : "", r.product && r.product !== "none" ? label(PRODUCT, r.product) : "", r.messages ? r.messages + " رسائل" : "", fmtDT(r.at)].filter(Boolean).map(esc).join(" · ");
+  return `<li><div style="min-width:0"><b>${esc(r.name || "بدون اسم")}</b>${r.paused ? ` <span class="sa-badge" style="background:#C98B2B">سارة موقفة</span>` : ""}
+    <div class="meta">${meta}</div>
+    ${r.incoming ? `<p class="sa-q"><b>التاجر:</b> ${esc(r.incoming)}</p>` : ""}${r.reply ? `<p class="sa-q"><b>سارة:</b> ${esc(r.reply)}</p>` : ""}</div>${waBtn(r.wa, true)}</li>`;
+}
 
 /* ---------- data ---------- */
 let demo = null;
@@ -110,6 +142,14 @@ function demoStore() {
           { conversation_id: "c4", name: "متجر ملابس تجريبي", stage: "asked_price", product: "employee", at: ago(1), wa: "https://wa.me/970590000004", paused: false },
           { conversation_id: "c5", name: null, stage: "rejected", reason: "has_site", product: "store", at: ago(5), wa: "https://wa.me/970590000005", paused: false }] };
     },
+    async convs(days, f) {
+      const rows = [
+        { conversation_id: "c3", name: "بوتيك تجريبي", stage: "escalated", product: "store", kind: "out_of_scope", at: ago(0.3), wa: "https://wa.me/970590000001", incoming: "بدي خصم إذا أخدت المتجر والموظف مع بعض", reply: null, messages: 3, paused: paused.has("590000001") },
+        { conversation_id: "c4", name: "متجر ملابس تجريبي", stage: "asked_price", product: "employee", at: ago(1), wa: "https://wa.me/970590000004", incoming: "كم السعر؟", reply: "بنحكيلك السعر بعد ما نفهم شو بدك بالضبط", messages: 4, paused: false },
+        { conversation_id: "c5", name: null, stage: "rejected", reason: "has_site", product: "store", at: ago(5), wa: "https://wa.me/970590000005", incoming: "عندي موقع وما بدي", reply: "تمام، شكرا إلك", messages: 2, paused: false },
+        { conversation_id: "c6", name: "إكسسوارات تجريبية", stage: "rejected", reason: "price", product: "employee", at: ago(26), wa: "https://wa.me/970590000006", incoming: "غالي", reply: "فهمت عليك", messages: 5, paused: false }];
+      return rows.filter((r) => (!f.stage || r.stage === f.stage) && (!f.reason || r.reason === f.reason) && (!f.product || r.product === f.product) && (!f.kind || r.kind === f.kind));
+    },
     async handoffs(open) { return hand.filter((h) => !!h.handled_at !== open).map((h) => ({ ...h, paused: paused.has(h.phone9) })); },
     async done(id, note) { const h = hand.find((x) => x.id === id); hand.filter((x) => x.conversation_id === h.conversation_id && !x.handled_at).forEach((x) => { x.handled_at = new Date().toISOString(); x.handled_by = "dania"; x.handled_note = note || null; }); },
     async pause(phone9, on) { on ? paused.add(phone9) : paused.delete(phone9); },
@@ -126,6 +166,7 @@ function demoStore() {
 function liveStore(sb) {
   return {
     overview: async (days) => ok(await sb.rpc("hub_sara_overview", { p_days: days })),
+    convs: async (days, f) => (ok(await sb.rpc("hub_sara_convs", { p_days: days, p_filter: f || {}, p_limit: 100 }))) || [],
     handoffs: async (open) => ok(await sb.rpc("hub_sara_handoffs", { p_open: open, p_limit: 50 })) || [],
     done: async (id, note) => ok(await sb.rpc("hub_sara_handoff_done", { p_id: id, p_note: note || null })),
     pause: async (phone9, on, conv, name) => ok(await sb.rpc("hub_sara_pause", { p_phone: phone9, p_on: on, p_conversation: conv || null, p_name: name || null })),
@@ -158,11 +199,11 @@ function subNav(ctx, cur, open) {
     <button class="btn sa-teach-top" type="button" data-teach-new>＋ علّمي سارة</button></nav>`;
 }
 
-function bars(obj, map, cls = "") {
+function bars(obj, map, cls = "", key = "") {
   const rows = Object.entries(obj || {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
   if (!rows.length) return `<p class="empty">لسا ما في بيانات</p>`;
   const max = Math.max(...rows.map(([, n]) => n));
-  return `<div class="sa-bars">${rows.map(([k, n]) => `<div class="sa-bar ${cls}"><span>${esc(label(map, k))}</span><i style="width:${Math.round((n / max) * 100)}%"></i><em>${n}</em></div>`).join("")}</div>`;
+  return `<div class="sa-bars">${rows.map(([k, n]) => `<${key ? `button type="button" data-sel="${key}:${esc(k)}" aria-pressed="${ui.sel === key + ":" + k}"` : "div"} class="sa-bar ${cls}"><span>${esc(label(map, k))}</span><i style="width:${Math.round((n / max) * 100)}%"></i><em>${n}</em></${key ? "button" : "div"}>`).join("")}</div>`;
 }
 
 /* ---------- analytics ---------- */
@@ -179,13 +220,11 @@ async function viewOverview(ctx, store) {
     <div class="page-head"><h1>تواصل سارة</h1>
       <div class="filters" role="group" aria-label="الفترة">${PERIODS.map(([n, l]) => `<button class="fbtn" type="button" data-days="${n}" aria-pressed="${ui.days === n}">${l}</button>`).join("")}</div></div>
     <div class="sa-kpis">
-      <div class="sa-kpi"><b>${t.conversations ?? 0}</b><span>محادثة ردّت فيها سارة</span></div>
-      <div class="sa-kpi"><b>${t.replies ?? 0}</b><span>رد انبعت</span></div>
-      <div class="sa-kpi"><b>${t.interested ?? 0}</b><span>مهتم (${pct(t.interested, t.conversations)})</span></div>
-      <div class="sa-kpi"><b>${t.asked_price ?? 0}</b><span>سأل عن السعر</span></div>
-      <div class="sa-kpi"><b>${t.rejected ?? 0}</b><span>رفض</span></div>
-      <div class="sa-kpi${t.open ? " warn" : ""}"><b>${t.open ?? 0}</b><span>بستنّوا تدخّلك</span></div>
+      ${[["conversations", t.conversations ?? 0, "محادثة ردّت فيها سارة"], ["", t.replies ?? 0, "رد انبعت"], ["interested", t.interested ?? 0, `مهتم (${pct(t.interested, t.conversations)})`], ["asked_price", t.asked_price ?? 0, "سأل عن السعر"], ["rejected", t.rejected ?? 0, "رفض"]]
+        .map(([k, n, l]) => k ? `<button type="button" class="sa-kpi" data-sel="kpi:${k}" aria-pressed="${ui.sel === "kpi:" + k}"><b>${n}</b><span>${l}</span></button>` : `<div class="sa-kpi"><b>${n}</b><span>${l}</span></div>`).join("")}
+      <a class="sa-kpi${t.open ? " warn" : ""}" href="#/sara/human"><b>${t.open ?? 0}</b><span>بستنّوا تدخّلك ›</span></a>
     </div>
+    <section class="panel" id="saConvs" ${ui.sel ? "" : "hidden"} style="margin-bottom:14px" aria-live="polite"></section>
     <div class="sa-grid">
       <section class="panel"><h2>كل يوم</h2>
         ${days.length ? `<div class="sa-days">${days.map((x) => `<div class="sa-day" title="${x.replies} رد، ${x.handoffs} وقفة، ${x.conversations} محادثة">
@@ -194,16 +233,33 @@ async function viewOverview(ctx, store) {
             <span>${dLbl.format(new Date(x.day + "T12:00:00Z"))}</span></div>`).join("")}</div>
           <div class="sa-legend"><span><i style="background:var(--teal)"></i>ردود</span><span><i style="background:#D9534F"></i>وقفات</span></div>` : `<p class="empty">ما في نشاط بهالفترة</p>`}
       </section>
-      <section class="panel"><h2>وين وصلت المحادثات</h2>${bars(d.by_stage, STAGE)}</section>
-      <section class="panel"><h2>ليش رفضوا</h2>${bars(d.by_reason, REASON, "r")}</section>
-      <section class="panel"><h2>شو المنتج اللي انحكى عنه</h2>${bars(d.by_product, PRODUCT)}
-        <h2 style="margin-top:16px">ليش وقفت سارة</h2>${bars(d.by_kind, KIND, "h")}</section>
+      <section class="panel"><h2>وين وصلت المحادثات</h2>${bars(d.by_stage, STAGE, "", "stage")}</section>
+      <section class="panel"><h2>ليش رفضوا</h2>${bars(d.by_reason, REASON, "r", "reason")}</section>
+      <section class="panel"><h2>شو المنتج اللي انحكى عنه</h2>${bars(d.by_product, PRODUCT, "", "product")}
+        <h2 style="margin-top:16px">ليش وقفت سارة</h2>${bars(d.by_kind, KIND, "h", "kind")}</section>
     </div>
     <section class="panel" style="margin-top:14px"><h2>آخر المحادثات</h2>
       ${(d.recent || []).length ? `<ul class="sa-list">${d.recent.map((r) => `<li><div><b>${esc(r.name || "بدون اسم")}</b>
           <div class="meta">${esc(label(STAGE, r.stage))}${r.reason ? " · " + esc(label(REASON, r.reason)) : ""}${r.product && r.product !== "none" ? " · " + esc(label(PRODUCT, r.product)) : ""} · ${esc(fmtDT(r.at))}${r.paused ? " · <b>إنتِ ماسكتها</b>" : ""}</div></div>
           ${waBtn(r.wa, true)}</li>`).join("")}</ul>` : `<p class="empty">لسا ما في محادثات بهالفترة</p>`}
     </section>`;
+  const box = ctx.el.querySelector("#saConvs");
+  const showConvs = async () => {
+    ctx.el.querySelectorAll("[data-sel]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.sel === ui.sel)));
+    if (!ui.sel) { box.hidden = true; return; }
+    box.hidden = false; box.innerHTML = `<p class="empty">بحمّل…</p>`;
+    const sel = ui.sel;
+    try {
+      const rows = await store.convs(ui.days, selFilter(sel));
+      if (!ctx.isCurrent() || ui.sel !== sel) return;
+      box.innerHTML = `<div class="sa-conv-h"><h2 style="margin:0">${esc(selTitle(sel))} (${rows.length})</h2><button class="fbtn" type="button" data-close>سكّري</button></div>
+        ${rows.length ? `<ul class="sa-list" style="margin-top:10px">${rows.map(convCard).join("")}</ul>` : `<p class="empty">ما في محادثات بهالفئة بهالفترة</p>`}`;
+      box.querySelector("[data-close]").addEventListener("click", () => { ui.sel = ""; showConvs(); });
+      box.scrollIntoView({ block: "start", behavior: "smooth" });
+    } catch (e) { box.innerHTML = `<p class="empty">${esc(errText(e))}</p>`; }
+  };
+  ctx.el.querySelectorAll("[data-sel]").forEach((b) => b.addEventListener("click", () => { ui.sel = ui.sel === b.dataset.sel ? "" : b.dataset.sel; showConvs(); }));
+  if (ui.sel) showConvs();
   ctx.el.querySelectorAll("[data-days]").forEach((b) => b.addEventListener("click", () => { ui.days = +b.dataset.days; viewOverview(ctx, store).catch((e) => toast(errText(e))); }));
 }
 
