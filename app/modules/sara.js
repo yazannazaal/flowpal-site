@@ -1,9 +1,11 @@
 // Module "sara" (التواصل): Sara, the WhatsApp sales assistant, on the sales dashboard.
 //   #/sara           analytics (conversations, replies, stops, stages, rejection reasons, per day, recent chats)
-//   #/sara/human     human intervention: chats where Sara stopped, link to the WhatsApp chat, take over / give back / done
+//   #/sara/human     human intervention: chats where Sara stopped, link to the WhatsApp chat, take over / give back / done,
+//                    plus «سارة موقفة فيها»: chats paused by hand (hub_sara_paused_list, SQL 022) and pause-by-number
+//   Any chat in the analytics drill-down can also be paused / given back (Yazan 2026-12-14).
 //   #/sara/followups follow-up drafts for chats that went quiet (hub_sara_followups / hub_sara_followup_done, SQL 015)
 //   #/sara/settings  Sara's style and extra options + «دروس سارة» (taught answers, SQL 016: hub_sara_teach / _lessons / _lesson_set)
-// Data only through rpc hub_sara_overview / hub_sara_convs / hub_sara_handoffs / hub_sara_handoff_done / hub_sara_pause /
+// Data only through rpc hub_sara_overview / hub_sara_convs / hub_sara_handoffs / hub_sara_handoff_done / hub_sara_pause / hub_sara_paused_list /
 // hub_sara_settings_get / hub_sara_settings_set (each checks hub_can('sara')). A stop also pushes a notification
 // (013-sara.sql) that opens #/sara/human. ?demo: fake data in memory, nothing is saved.
 import { $, esc, fmtDT, useStyle, ok, toast, errText, safeUrl, who } from "../lib.js";
@@ -68,6 +70,9 @@ button.sa-bar:hover{background:var(--card)}
 .sa-les{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:6px}
 .sa-les.off{opacity:.6}
 .sa-les q{font-size:13px;color:var(--muted);quotes:none}
+.sa-acts .btn-line.sm{padding:5px 10px;font-size:12.5px}
+.sa-pause-f{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 10px}
+.sa-pause-f input{max-width:220px;direction:ltr;text-align:start}
 .sa-draft{background:var(--paper);border-radius:8px;padding:8px 10px;font-size:14px;white-space:pre-wrap}
 @media (min-width:900px){.sa-grid{grid-template-columns:1fr 1fr}}`;
 
@@ -105,7 +110,21 @@ function convCard(r) {
   const meta = [label(STAGE, r.stage), r.reason ? label(REASON, r.reason) : "", r.product && r.product !== "none" ? label(PRODUCT, r.product) : "", r.messages ? r.messages + " رسائل" : "", fmtDT(r.at)].filter(Boolean).map(esc).join(" · ");
   return `<li><div style="min-width:0"><b>${esc(r.name || "بدون اسم")}</b>${r.paused ? ` <span class="sa-badge" style="background:#C98B2B">سارة موقفة</span>` : ""}
     <div class="meta">${meta}</div>
-    ${r.incoming ? `<p class="sa-q"><b>التاجر:</b> ${esc(r.incoming)}</p>` : ""}${r.reply ? `<p class="sa-q"><b>سارة:</b> ${esc(r.reply)}</p>` : ""}</div>${waBtn(r.wa, true)}</li>`;
+    ${r.incoming ? `<p class="sa-q"><b>التاجر:</b> ${esc(r.incoming)}</p>` : ""}${r.reply ? `<p class="sa-q"><b>سارة:</b> ${esc(r.reply)}</p>` : ""}</div>
+    <div class="sa-acts">${pauseBtn(r)}${waBtn(r.wa, true)}</div></li>`;
+}
+// stop Sara in one chat / give it back (sara_paused; the live workflow and the follow-ups skip paused numbers)
+function pauseBtn(r, small = true) {
+  if (!r.phone9) return "";
+  return r.paused ? `<button class="btn-line${small ? " sm" : ""}" type="button" data-pause="0" data-p="${esc(r.phone9)}">رجّعيها لسارة</button>`
+    : `<button class="btn-line${small ? " sm" : ""}" type="button" data-pause="1" data-p="${esc(r.phone9)}" data-c="${esc(r.conversation_id || "")}" data-n="${esc(r.name || "")}">وقّفي سارة هون</button>`;
+}
+async function doPause(store, b) {
+  const on = b.dataset.pause === "1";
+  if (on && !confirm("سارة ما رح ترد ولا تبعت متابعة بهالمحادثة لحد ما ترجّعيها. أكيد؟")) return false;
+  await store.pause(b.dataset.p, on, b.dataset.c, b.dataset.n);
+  toast(on ? "سارة ما رح ترد بهالمحادثة لحد ما ترجّعيها" : "رجعت لسارة");
+  return true;
 }
 
 /* ---------- data ---------- */
@@ -121,7 +140,7 @@ function demoStore() {
     { id: 2, kind: "call", name: "محل أزياء تجريبي", incoming: "ممكن حدا يتصل فيي بعد العصر؟", reply: "أكيد، رح يتواصل معك حدا من فريق المبيعات بأقرب وقت 🌷", guard: null, stage: "interested", at: ago(2), wa: "https://wa.me/970590000002", phone9: "590000002", conversation_id: "c2", handled_at: null, paused: false },
     { id: 1, kind: "guard", name: "إكسسوارات تجريبية", incoming: "كم سعر المتجر؟", reply: "المتجر بـ 999 شيكل", guard: "رقم مش من ملف المعرفة: 999", stage: "asked_price", at: ago(30), wa: "https://wa.me/970590000003", phone9: "590000003", conversation_id: "c1", handled_at: ago(26), handled_by: "dania", handled_note: "رديت عليه", paused: false },
   ];
-  const paused = new Set();
+  const paused = new Map();   // phone9 -> { name, conversation_id, at }
   const lessons = [{ id: 1, question: "عندكم توصيل؟", answer: "التوصيل بيكون من المحل نفسه، إحنا بنعمل الموقع والطلبات بس.", product: null, by: "dania", at: ago(40), active: true }];
   const fups = [{ conversation_id: "f1", name: "متجر تجريبي", phone9: "590000007", product: "employee", due: ago(-1), overdue: false, reason: "ما رد من يومين", next_step: "يسأل عن الديمو", draft: "مرحبا 🌷 بدي أتأكد إذا الديمو وصلك وإذا عندك أي سؤال؟", wa: "https://wa.me/970590000007?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7" }];
   demo = {
@@ -138,21 +157,26 @@ function demoStore() {
         by_stage: { replied: 14, asked_price: 7, interested: 5, rejected: 6, escalated: 1 }, by_reason: { price: 2, has_site: 2, no_need: 1, not_now: 1 },
         by_product: { store: 15, employee: 11, none: 7 }, by_kind: { out_of_scope: 2, call: 2, addon: 1, guard: 1 }, by_day,
         recent: [
-          { conversation_id: "c3", name: "بوتيك تجريبي", stage: "escalated", product: "store", at: ago(0.3), wa: "https://wa.me/970590000001", paused: paused.has("590000001") },
-          { conversation_id: "c4", name: "متجر ملابس تجريبي", stage: "asked_price", product: "employee", at: ago(1), wa: "https://wa.me/970590000004", paused: false },
-          { conversation_id: "c5", name: null, stage: "rejected", reason: "has_site", product: "store", at: ago(5), wa: "https://wa.me/970590000005", paused: false }] };
+          { conversation_id: "c3", name: "بوتيك تجريبي", stage: "escalated", product: "store", at: ago(0.3), wa: "https://wa.me/970590000001", phone9: "590000001", paused: paused.has("590000001") },
+          { conversation_id: "c4", name: "متجر ملابس تجريبي", stage: "asked_price", product: "employee", at: ago(1), wa: "https://wa.me/970590000004", phone9: "590000004", paused: false },
+          { conversation_id: "c5", name: null, stage: "rejected", reason: "has_site", product: "store", at: ago(5), wa: "https://wa.me/970590000005", phone9: "590000005", paused: false }] };
     },
     async convs(days, f) {
       const rows = [
-        { conversation_id: "c3", name: "بوتيك تجريبي", stage: "escalated", product: "store", kind: "out_of_scope", at: ago(0.3), wa: "https://wa.me/970590000001", incoming: "بدي خصم إذا أخدت المتجر والموظف مع بعض", reply: null, messages: 3, paused: paused.has("590000001") },
-        { conversation_id: "c4", name: "متجر ملابس تجريبي", stage: "asked_price", product: "employee", at: ago(1), wa: "https://wa.me/970590000004", incoming: "كم السعر؟", reply: "بنحكيلك السعر بعد ما نفهم شو بدك بالضبط", messages: 4, paused: false },
-        { conversation_id: "c5", name: null, stage: "rejected", reason: "has_site", product: "store", at: ago(5), wa: "https://wa.me/970590000005", incoming: "عندي موقع وما بدي", reply: "تمام، شكرا إلك", messages: 2, paused: false },
-        { conversation_id: "c6", name: "إكسسوارات تجريبية", stage: "rejected", reason: "price", product: "employee", at: ago(26), wa: "https://wa.me/970590000006", incoming: "غالي", reply: "فهمت عليك", messages: 5, paused: false }];
+        { conversation_id: "c3", name: "بوتيك تجريبي", stage: "escalated", product: "store", kind: "out_of_scope", at: ago(0.3), wa: "https://wa.me/970590000001", phone9: "590000001", incoming: "بدي خصم إذا أخدت المتجر والموظف مع بعض", reply: null, messages: 3, paused: paused.has("590000001") },
+        { conversation_id: "c4", name: "متجر ملابس تجريبي", stage: "asked_price", product: "employee", at: ago(1), wa: "https://wa.me/970590000004", phone9: "590000004", incoming: "كم السعر؟", reply: "بنحكيلك السعر بعد ما نفهم شو بدك بالضبط", messages: 4, paused: false },
+        { conversation_id: "c5", name: null, stage: "rejected", reason: "has_site", product: "store", at: ago(5), wa: "https://wa.me/970590000005", phone9: "590000005", incoming: "عندي موقع وما بدي", reply: "تمام، شكرا إلك", messages: 2, paused: false },
+        { conversation_id: "c6", name: "إكسسوارات تجريبية", stage: "rejected", reason: "price", product: "employee", at: ago(26), wa: "https://wa.me/970590000006", phone9: "590000006", incoming: "غالي", reply: "فهمت عليك", messages: 5, paused: false }];
       return rows.filter((r) => (!f.stage || r.stage === f.stage) && (!f.reason || r.reason === f.reason) && (!f.product || r.product === f.product) && (!f.kind || r.kind === f.kind));
     },
     async handoffs(open) { return hand.filter((h) => !!h.handled_at !== open).map((h) => ({ ...h, paused: paused.has(h.phone9) })); },
     async done(id, note) { const h = hand.find((x) => x.id === id); hand.filter((x) => x.conversation_id === h.conversation_id && !x.handled_at).forEach((x) => { x.handled_at = new Date().toISOString(); x.handled_by = "dania"; x.handled_note = note || null; }); },
-    async pause(phone9, on) { on ? paused.add(phone9) : paused.delete(phone9); },
+    async pause(phone9, on, conv, name) {
+      const p9 = String(phone9 || "").replace(/\D/g, "").slice(-9);
+      if (p9.length !== 9) throw new Error("invalid phone");
+      on ? paused.set(p9, { name: name || null, conversation_id: conv || null, at: new Date().toISOString() }) : paused.delete(p9);
+    },
+    async pausedList() { return [...paused].map(([phone9, x]) => ({ phone9, ...x, by: "dania", wa: "https://wa.me/970" + phone9 })).reverse(); },
     async settings() { return { ...s }; },
     async save(p) {
       const n = { ...s, ...p };
@@ -170,6 +194,7 @@ function liveStore(sb) {
     handoffs: async (open) => ok(await sb.rpc("hub_sara_handoffs", { p_open: open, p_limit: 50 })) || [],
     done: async (id, note) => ok(await sb.rpc("hub_sara_handoff_done", { p_id: id, p_note: note || null })),
     pause: async (phone9, on, conv, name) => ok(await sb.rpc("hub_sara_pause", { p_phone: phone9, p_on: on, p_conversation: conv || null, p_name: name || null })),
+    pausedList: async () => ok(await sb.rpc("hub_sara_paused_list")) || [],
     settings: async () => ok(await sb.rpc("hub_sara_settings_get")),
     save: async (p) => ok(await sb.rpc("hub_sara_settings_set", { p })),
     teach: async (id, answer, question) => ok(await sb.rpc("hub_sara_teach", { p_event: id, p_answer: answer, p_question: question || null })),
@@ -255,6 +280,10 @@ async function viewOverview(ctx, store) {
       box.innerHTML = `<div class="sa-conv-h"><h2 style="margin:0">${esc(selTitle(sel))} (${rows.length})</h2><button class="fbtn" type="button" data-close>سكّري</button></div>
         ${rows.length ? `<ul class="sa-list" style="margin-top:10px">${rows.map(convCard).join("")}</ul>` : `<p class="empty">ما في محادثات بهالفئة بهالفترة</p>`}`;
       box.querySelector("[data-close]").addEventListener("click", () => { ui.sel = ""; showConvs(); });
+      box.querySelectorAll("[data-pause]").forEach((b) => b.addEventListener("click", async () => {
+        b.disabled = true;
+        try { if (await doPause(store, b)) await showConvs(); else b.disabled = false; } catch (x) { b.disabled = false; toast(errText(x)); }
+      }));
       box.scrollIntoView({ block: "start", behavior: "smooth" });
     } catch (e) { box.innerHTML = `<p class="empty">${esc(errText(e))}</p>`; }
   };
@@ -335,16 +364,32 @@ function card(h, open) {
 }
 
 async function viewHuman(ctx, store) {
-  const [open, done] = await Promise.all([store.handoffs(true), store.handoffs(false)]);
+  const [open, done, held] = await Promise.all([store.handoffs(true), store.handoffs(false), store.pausedList().catch(() => null)]);
   if (!ctx.isCurrent()) return;
   ctx.el.innerHTML = `${subNav(ctx, "human", open.length)}
     <div class="page-head"><h1>التدخل البشري</h1><div class="tally"><span>مفتوحة <b>${open.length}</b></span></div></div>
     <p class="muted small" style="margin-top:-6px">لما سارة توقف بمحادثة (سؤال خارج صلاحيتها، رد انمسك بالفحص، تاجر طلب اتصال، أو طلب إضافة للموظف الذكي) بيوصلك إشعار وبتظهر هون. افتحي المحادثة على واتساب، كمّلي مع التاجر، وبعدها اضغطي «تم».</p>
     <div class="sa-grid">${open.length ? open.map((h) => card(h, true)).join("") : `<p class="empty">ولا محادثة بتستنّاكي 👌</p>`}</div>
+    ${held ? `<section class="panel" style="margin-top:16px"><h2>سارة موقفة فيها (${held.length})</h2>
+      <p class="muted small" style="margin-top:0">محادثات إنتِ ماسكتها: سارة ما بترد فيها ولا بتبعت متابعة لحد ما تضغطي «رجّعيها لسارة».</p>
+      <form class="sa-pause-f" id="saPauseF"><input class="i" name="phone" inputmode="tel" placeholder="رقم التاجر، مثلاً 0569108582" aria-label="رقم التاجر" required>
+        <button class="btn" type="submit">وقّفي سارة لهالرقم</button></form>
+      ${held.length ? `<ul class="sa-list">${held.map((r) => `<li><div style="min-width:0"><b>${esc(r.name || "بدون اسم")}</b> <span class="muted small" dir="ltr">…${esc(r.phone9.slice(-4))}</span>
+          <div class="meta">وقّفها ${esc(who(r.by) || "—")} · ${esc(fmtDT(r.at))}${r.stage ? " · " + esc(label(STAGE, r.stage)) : ""}</div></div>
+          <div class="sa-acts">${pauseBtn({ ...r, paused: true })}${waBtn(r.wa, true)}</div></li>`).join("")}</ul>` : `<p class="empty">سارة شغّالة بكل المحادثات</p>`}</section>` : ""}
     ${done.length ? `<details style="margin-top:16px"><summary class="muted">آخر اللي انحلّوا (${done.length})</summary><div class="sa-grid" style="margin-top:10px">${done.map((h) => card(h, false)).join("")}</div></details>` : ""}`;
   const all = [...open, ...done];
+  const pf = ctx.el.querySelector("#saPauseF");
+  if (pf) pf.onsubmit = async (e) => {
+    e.preventDefault();
+    const d = pf.phone.value.replace(/\D/g, "");
+    if (d.length < 9) { toast("الرقم ناقص: اكتبي الرقم كامل"); return; }
+    const btn = pf.querySelector("button"); btn.disabled = true;
+    try { await store.pause(d, true); toast("سارة ما رح ترد على هالرقم لحد ما ترجّعيها"); await viewHuman(ctx, store); }
+    catch (x) { btn.disabled = false; toast(errText(x)); }
+  };
   ctx.el.onclick = async (e) => {
-    const b = e.target.closest("button"); if (!b) return;
+    const b = e.target.closest("button"); if (!b || b.type === "submit") return;
     try {
       if (b.dataset.copy) {
         const h = all.find((x) => String(x.id) === b.dataset.copy);
@@ -359,9 +404,7 @@ async function viewHuman(ctx, store) {
         await store.done(+b.dataset.done, note.trim());
         toast("تمام، انحلّت");
       } else if (b.dataset.pause) {
-        const on = b.dataset.pause === "1";
-        await store.pause(b.dataset.p, on, b.dataset.c, b.dataset.n);
-        toast(on ? "سارة ما رح ترد بهالمحادثة لحد ما ترجّعيها" : "رجعت لسارة");
+        if (!(await doPause(store, b))) { b.disabled = false; return; }
       }
       await viewHuman(ctx, store);
     } catch (err) { b.disabled = false; toast(errText(err)); }
