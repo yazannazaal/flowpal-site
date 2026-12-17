@@ -9,6 +9,7 @@
 // hub_sara_settings_get / hub_sara_settings_set (each checks hub_can('sara')). A stop also pushes a notification
 // (013-sara.sql) that opens #/sara/human. ?demo: fake data in memory, nothing is saved.
 import { $, esc, fmtDT, useStyle, ok, toast, errText, safeUrl, who } from "../lib.js";
+import { rulesBox, RULES_CSS } from "../shared/pacing.js";
 
 const CSS = `
 .sa-sub{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
@@ -221,7 +222,8 @@ function subNav(ctx, cur, open) {
     <a href="${ctx.base}/human" ${cur === "human" ? 'aria-current="page"' : ""}>التدخل البشري${open ? ` <span class="sa-badge">${open}</span>` : ""}</a>
     <a href="${ctx.base}/followups" ${cur === "followups" ? 'aria-current="page"' : ""}>المتابعات</a>
     <a href="${ctx.base}/settings" ${cur === "settings" ? 'aria-current="page"' : ""}>إعدادات سارة</a>
-    <button class="btn sa-teach-top" type="button" data-teach-new>＋ علّمي سارة</button></nav>`;
+    <button class="btn sa-teach-top" type="button" data-teach-new>＋ علّمي سارة</button></nav>
+    ${rulesBox(cur === "")}`;   // safe-contact rules (Yazan 2026-12-17), open on the analytics page
 }
 
 function bars(obj, map, cls = "", key = "") {
@@ -488,7 +490,7 @@ async function viewSettings(ctx, store) {
 
 /* ---------- mount ---------- */
 export async function mount(ctx) {
-  useStyle("sara", CSS);
+  useStyle("sara", CSS + RULES_CSS);
   const store = ctx.demo ? demoStore() : liveStore(ctx.sb);
   const sub = (ctx.path || "").split("/")[0];
   ctx.el.addEventListener("click", (e) => {

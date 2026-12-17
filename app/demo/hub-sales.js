@@ -431,13 +431,13 @@ export async function taskDone(taskId) {
 export async function dailyList() {
   need("home");
   const s = st(), cs = await companies();
-  const pick = cs.slice(0, 3);
+  const pick = cs.slice(0, 4);
   return { day: today(), member: member() || "dania", intro: "مرحبا، عمر هون (تجريبي). اليوم في 3 محلات جديدة. أول رسالة سلام بس، وبدون أسعار.",
     items: pick.map((c, i) => ({ lead_id: c.lead_id, business_name: c.business_name, governorate: c.governorate, phone: c.phone, wa_intl: i === 2 ? "972" + String(c.phone || "").replace(/\D/g, "").slice(-9) : null,
-      status: i === 0 ? "interested" : ((c.products || [])[0] || {}).status || "new",
+      status: i === 0 ? "interested" : "new",
       ...(i === 0 ? { product: "online_store", status_source: "omar", last_contacted_at: new Date(Date.now() - 36e5).toISOString(), next_follow_up: today(),
         last_note: { author: "omar", at: new Date().toISOString(), body: "تلقائي من محادثة الواتساب: مهتم (رسائل منا: 3، من المحل: 2).\nآخر رد من المحل: «كيف بتشتغل الطلبات عندكم؟»\nالدور علينا نرد." } } : {}),
-      line: `${i ? "[متابعة سارة]" : "[متابعة دانيا]"} ${c.business_name} - سبب تجريبي رقم ${i + 1} 0599${String(100000 + i)}` })) };
+      line: `${i ? "[متابعة سارة]" : "[متابعة دانيا]"} ${c.business_name} - سبب تجريبي رقم ${i + 1} 0599${String(100000 + i)}` + (i ? ` ⟦slot=${i < 3 ? "00:00" : "23:59"}⟧ ⟦msg=مرحبا، معك دانيا من فلوبال. رسالة تجريبية مخصصة للمحل ${i + 1}، كيف بتوصلكم الطلبات؟⟧` : "") })) };
 }
 
 export async function overview() {
