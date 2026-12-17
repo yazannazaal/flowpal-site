@@ -158,14 +158,14 @@ function listPanel(ctx, dl, t, pc) {
   const st = p.state();
   const nxt = p.nextSlot();
   const status = !p.isToday ? "" : st.count >= PC.DAY_MAX ? `خلص الحد اليومي (${PC.DAY_MAX} رسالة). كمّلي بكرة.`
-    : st.waitGap > 0 ? `الرسالة الجاية بعد ${st.waitGap} د.` : its.some((x) => !p.blocked(x)) ? "فيكِ تبعتي للمحل الجاي هلأ." : nxt ? `الدفعة الجاية الساعة ${nxt}.` : "";
+    : st.waitGap > 0 ? `الرسالة الجاية بعد ${st.waitGap} د.` : its.some((x) => !p.blocked(x)) ? "فيكِ تبعتي للمحل الجاي هلأ." : nxt ? `الدفعة الجاية الساعة ${PC.h12(nxt)}.` : "";
   let lastSlot = null;
   const rows = dl.items.map((i, n) => {
     const it = its[n];
     const head = it.slot !== lastSlot ? (lastSlot = it.slot, (() => {
       const inSlot = its.filter((x) => x.slot === it.slot);
       const sent = inSlot.filter((x) => p.sentAt(x) !== null).length;
-      return `<li class="ct-slot${p.slotOpen(it.slot) ? " open" : ""}" aria-hidden="false">الدفعة الساعة ${esc(it.slot)} <span>${sent} من ${inSlot.length} انبعتت${p.slotOpen(it.slot) ? "" : " · لسا ما فتحت"}</span></li>`;
+      return `<li class="ct-slot${p.slotOpen(it.slot) ? " open" : ""}" aria-hidden="false">الدفعة الساعة ${esc(PC.h12(it.slot))} <span>${sent} من ${inSlot.length} انبعتت${p.slotOpen(it.slot) ? "" : " · لسا ما فتحت"}</span></li>`;
     })()) : "";
     const isSent = p.sentAt(it) !== null;
     const recent = isSent && p.sentAt(it) > Date.now() - 60000;   // keep the other prefix tappable for a minute

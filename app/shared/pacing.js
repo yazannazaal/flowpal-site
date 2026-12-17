@@ -23,10 +23,12 @@ const tFmt = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", m
 const dFmt = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
 const nowHM = () => tFmt.format(new Date());
 const todayStr = () => dFmt.format(new Date());
+/** «15:00» -> «3:00 PM» (Yazan 2026-12-17: 12-hour times with AM/PM). */
+export const h12 = (hm) => { const [h, m] = String(hm || "").split(":").map(Number); if (!isFinite(h)) return hm || ""; return `${((h + 11) % 12) + 1}:${String(m || 0).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 const mins = (hm) => { const [h, m] = String(hm || "0:0").split(":").map(Number); return h * 60 + (m || 0); };
 
 export const RULES = [
-  ["بالدفعات بس", `القائمة مقسّمة لدفعات بأوقات مختلفة (${PER_SLOT} محلات بالدفعة). زر الإرسال بيفتح لحاله لما يجي وقت الدفعة.`],
+  ["بالدفعات بس", `القائمة مقسّمة لدفعات بأوقات مختلفة (${PER_SLOT} محلات بالدفعة). زر الإرسال بيفتح لحاله لما يجي وقت الدفعة، وبيوصلك إشعار من عمر بوقتها.`],
   ["فرق بين كل رسالة والتانية", `على الأقل ${GAP_MIN} دقائق بين كل محل والتاني. التطبيق بيقفل الزر ويعدّ الوقت.`],
   ["الحد اليومي", `${DAY_MAX} رسالة أولى باليوم بالكتير من رقم الشركة. ولا مرة 10 رسائل ورا بعض.`],
   ["رسالة مخصصة لكل محل", "كل محل إله رسالته من عمر. لا تبعتي نفس النص («مرحبا» أو «يعطيكم العافية») لكل المحلات، ولا تنسخي رسالة محل لمحل تاني."],
@@ -93,7 +95,7 @@ export function pacer(day, items) {
     if (!isToday) return "هاي قائمة يوم سابق";
     const st = state();
     if (st.count >= DAY_MAX) return `خلص الحد اليومي (${DAY_MAX}). كمّلي بكرة.`;
-    if (mins(nowHM()) < mins(it.slot)) return `بتفتح الساعة ${it.slot}`;
+    if (mins(nowHM()) < mins(it.slot)) return `بتفتح الساعة ${h12(it.slot)}`;
     const inSlot = items.filter((x) => x.slot === it.slot && sentAt(x) !== null).length;
     if (inSlot >= PER_SLOT) return `خلصت هالدفعة (${PER_SLOT}). استني الدفعة الجاية.`;
     if (st.waitGap > 0) return `استني ${st.waitGap} د قبل الرسالة الجاية`;
