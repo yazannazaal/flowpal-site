@@ -31,6 +31,9 @@ const CSS = `
 .ad-btns{display:flex;flex-wrap:wrap;gap:8px}
 .ad-btns a{text-decoration:none}
 .ad-note{width:100%;min-height:80px}
+.ad-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.ad-grid label{font-size:12.5px;color:var(--muted)}
+.ad-grid input{width:100%}
 @media (min-width:900px){ .ad-list{grid-template-columns:repeat(2,minmax(0,1fr))} }`;
 
 let filter = "all";
@@ -63,6 +66,22 @@ function listHTML(ctx, rows) {
       : `<div class="empty">ما في عملاء بعد.</div>`}`;
 }
 
+const METRIC = [["spend", "الصرف"], ["msgs", "الرسائل"], ["orders", "الطلبات"]];
+const PHASE = [["before", "قبل (إعلانه القديم)"], ["after", "بعد (إعلاننا)"]];
+const num = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 && v !== "" && v != null ? n : null; };
+function costs(m) {
+  const per = (a, b) => (num(a) != null && num(b) > 0 ? (num(a) / num(b)).toFixed(1) : null);
+  return PHASE.map(([k, label]) => {
+    const x = m?.[k] || {}, a = per(x.spend, x.msgs), b = per(x.spend, x.orders);
+    return a || b ? `${label}: ${a ? "كلفة الرسالة " + a : ""}${a && b ? "، " : ""}${b ? "كلفة الطلب " + b : ""}` : null;
+  }).filter(Boolean);
+}
+function metricsHTML(m) {
+  return PHASE.map(([k, label]) => `<p><b>${label}</b></p><div class="ad-grid">${METRIC.map(([f, l]) =>
+    `<label>${l}<input class="i ltr" type="number" min="0" step="any" inputmode="decimal" data-m="${k}.${f}" value="${esc(m?.[k]?.[f] ?? "")}"></label>`).join("")}</div>`).join("") +
+    lines(costs(m)) + `<p class="muted small">نفس الميزانية والجمهور لمدة 7 أيام.</p><div class="row-btns"><button class="btn" type="button" id="adSaveM">حفظ الأرقام</button></div>`;
+}
+
 function docHTML(ctx, r, events) {
   if (!r) return `<a class="back" href="${ctx.base}">→ كل العملاء</a><div class="empty">هذا الملف غير موجود.</div>`;
   const p = r.profile || {};
@@ -81,6 +100,7 @@ function docHTML(ctx, r, events) {
     ${box("المنتج المقترح للعينة", para(p.product) + para(p.why) + para(p.careful))}
     ${box("فكرة الفيديو (10 إلى 15 ثانية)", lines(p.hooks) + para(p.video))}
     ${box("رسالة التواصل", para(p.message))}
+    ${box("النتيجة: قبل وبعد", metricsHTML(r.metrics))}
     ${box("ملاحظاتي", `<textarea class="i ad-note" id="adNote">${esc(r.notes)}</textarea><div class="row-btns"><button class="btn" type="button" id="adSave">حفظ</button></div>`)}
     ${box("سجل الحالة", events.length ? `<ul>${events.map((e) => `<li>${esc(ST_LABEL[e.status] || e.status)} · ${esc(fmtDT(e.at))}</li>`).join("")}</ul>` : "<p>لسه ما في تغييرات.</p>")}`;
 }
@@ -110,6 +130,15 @@ export async function mount(ctx) {
       try { ok(await ctx.sb.rpc("ads_set_status", { p_id: id, p_status: b.dataset.set })); toast("تم"); await draw(); }
       catch (e) { toast(errText(e)); }
     }));
+    el.querySelector("#adSaveM")?.addEventListener("click", async () => {
+      const m = {};
+      el.querySelectorAll("input[data-m]").forEach((i) => {
+        const [k, f] = i.dataset.m.split("."), v = num(i.value);
+        if (v != null) (m[k] ||= {})[f] = v;
+      });
+      try { ok(await ctx.sb.rpc("ads_set_metrics", { p_id: id, p_metrics: m })); toast("انحفظ"); await draw(); }
+      catch (e) { toast(errText(e)); }
+    });
     el.querySelector("#adSave")?.addEventListener("click", async () => {
       try { ok(await ctx.sb.rpc("ads_set_notes", { p_id: id, p_notes: el.querySelector("#adNote").value })); toast("انحفظ"); }
       catch (e) { toast(errText(e)); }
