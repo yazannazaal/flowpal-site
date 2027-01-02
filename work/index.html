@@ -43,14 +43,14 @@ h2{font-size:clamp(25px,3vw,34px);font-weight:700;line-height:1.35}
 section{padding:36px 0 44px}
 .sites{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:22px}
 .s{grid-column:span 2;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;transition:border-color .2s}
-.s:nth-child(-n+2){grid-column:span 3}
+.s:nth-child(-n+2),.s:nth-child(n+6){grid-column:span 3}
 .s:hover{border-color:var(--ink)}
 .s img{width:100%;aspect-ratio:16/9;object-fit:cover;object-position:top}
 .s div{padding:14px 18px 18px}.s b{font-size:19px}.s span{display:block;color:var(--ink2);font-size:15px}
 .end{background:var(--ink);color:#fff;border-radius:26px;padding:44px;display:flex;align-items:center;justify-content:space-between;gap:26px;flex-wrap:wrap;margin:12px 0 28px}
 .end p{color:#c3cddf;max-width:32em;margin-top:6px}.end .btn{background:var(--teal);color:#06232b}.end .btn:hover{background:#fff}
 .note{font-size:14px;color:var(--ink2);padding-bottom:44px;max-width:60em}
-@media(max-width:860px){.vids{grid-template-columns:1fr;gap:44px;max-width:440px;margin:0 auto}.sites{grid-template-columns:1fr}.s,.s:nth-child(-n+2){grid-column:auto}.intro.wrap{padding-top:36px;padding-bottom:28px}.from:empty{min-height:0}}
+@media(max-width:860px){.vids{grid-template-columns:1fr;gap:44px;max-width:440px;margin:0 auto}.sites{grid-template-columns:1fr}.s,.s:nth-child(-n+2),.s:nth-child(n+6){grid-column:auto}.intro.wrap{padding-top:36px;padding-bottom:28px}.from:empty{min-height:0}}
 @media(max-width:700px){.wrap{padding:0 18px}body{font-size:16px}.end{padding:30px 24px}}
 </style>
 </head>
@@ -61,7 +61,7 @@ section{padding:36px 0 44px}
 <section style="padding-top:0"><div class="wrap"><h2>فيديوهات الإعلانات</h2><p class="sub">كل فيديو انعمل من صور المنتج. اضغط على زر الصوت لتسمع الموسيقى.</p><div class="vids" id="vids"></div></div></section>
 <section><div class="wrap"><h2>المتاجر الإلكترونية</h2><p class="sub">قوالب بتقدر تتصفحها كأنك الزبون.</p><div class="sites" id="sites"></div></div></section>
 <div class="wrap"><div class="end"><div><h2>بدك تشوف منتجك هيك؟</h2><p>ابعتلنا صورته على واتساب، واحكيلنا شو بتبيع.</p></div><a class="btn" href="https://wa.me/970566108726" rel="noopener">ابعت صورة منتجك</a></div>
-<p class="note">DARZA وأسماء القوالب ماركات تجريبية من عمل Flowpal. منتجاتها وصورها والأشخاص بالفيديوهات معمولين بالذكاء الاصطناعي. <a href="/privacy.html" style="text-decoration:underline">سياسة الخصوصية</a></p></div>
+<p class="note">DARZA وأسماء القوالب ماركات تجريبية من عمل Flowpal. منتجاتها وصورها والأشخاص بالفيديوهات معمولين بالذكاء الاصطناعي، والمحادثة بريل الواتساب تمثيلية. <a href="/privacy.html" style="text-decoration:underline">سياسة الخصوصية</a></p></div>
 </main>
 <script>
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
