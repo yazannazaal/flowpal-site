@@ -1,18 +1,102 @@
 {
-  "videos": [
-    {"id": "photo-to-ad", "title": "من صورة لإعلان", "text": "أربع صور منتجات عادية، ونفس المنتجات بفيديو إعلان.", "len": "14 ثانية", "tag": "ريل", "from": ["m-hoodie", "m-sneakers", "m-watch", "w-bag"]},
-    {"id": "darza-trend", "title": "من صورة عادية لإعلان", "text": "بيبدأ بصورة ذكاء اصطناعي ضعيفة، وبعدها نفس البراند بإعلان كامل.", "len": "14 ثانية", "tag": "ريل", "from": ["w-coat", "w-bag", "m-sneakers", "m-watch"]},
-    {"id": "darza-lookbook", "title": "لوك بوك كامل", "text": "12 قطعة رجالي وستاتي بفيديو ستوديو واحد، وكل لقطة على الإيقاع.", "len": "15 ثانية", "tag": "لوك بوك", "from": ["w-coat", "w-dress", "w-bag", "m-watch"]},
-    {"id": "darza-hoodie", "title": "إعلان عفوي لهودي", "text": "بأسلوب فيديو الموبايل اللي بيشبه منشورات الناس.", "len": "13 ثانية", "tag": "فيديو عفوي", "from": ["m-hoodie"]},
-    {"id": "darza-whatsapp", "title": "إعلانك بيوصلك على واتساب", "text": "محادثة تمثيلية مع متجرنا التجريبي، وبعدها إعلان الهودي.", "len": "14 ثانية", "tag": "ريل", "from": ["m-hoodie", "m-watch"]}
-  ],
-  "sites": [
-    {"title": "سكينة", "text": "أزياء نسائية محتشمة، ومعه غرفة غيار تفاعلية", "img": "/demos/_previews/odelle-d.webp?v=2", "url": "/demos/#odelle"},
-    {"title": "غرفة الغيار", "text": "الزبونة بتبدّل القطع على نفس الموديل قبل ما تشتري", "img": "/demos/_previews/fit-d.webp", "url": "/demos/essentials/#fit"},
-    {"title": "رواق", "text": "علاقة ملابس تفاعلية ومتجر كامل", "img": "/demos/_previews/maison-d.webp?v=2", "url": "/demos/#maison"},
-    {"title": "ليل", "text": "دار أزياء راقية", "img": "/demos/_previews/vaelin-d.webp?v=2", "url": "/demos/#vaelin"},
-    {"title": "نيون", "text": "ستريت وير", "img": "/demos/_previews/c2-d.webp?v=2", "url": "/demos/#c2"},
-    {"title": "سوق", "text": "متجر تجاري لكتالوج كبير", "img": "/demos/_previews/c3-d.webp?v=2", "url": "/demos/#c3"},
-    {"title": "جرّب الإطلالة", "text": "نموذج بالإنجليزي: اختار إطلالة كاملة وضيفها للسلة بكبسة", "img": "/demos/_previews/runway-d.webp", "url": "/demos/runway/"}
-  ]
+ "videos": [
+  {
+   "id": "photo-to-ad",
+   "title": "من صورة لإعلان",
+   "text": "أربع صور منتجات عادية، ونفس المنتجات بفيديو إعلان.",
+   "len": "15 ثانية",
+   "tag": "ريل",
+   "from": [
+    "m-hoodie",
+    "m-sneakers",
+    "m-watch",
+    "w-bag"
+   ]
+  },
+  {
+   "id": "darza-trend",
+   "title": "من صورة عادية لإعلان",
+   "text": "بيبدأ بصورة ذكاء اصطناعي ضعيفة، وبعدها نفس البراند بإعلان كامل.",
+   "len": "14 ثانية",
+   "tag": "ريل",
+   "from": [
+    "w-coat",
+    "w-bag",
+    "m-sneakers",
+    "m-watch"
+   ]
+  },
+  {
+   "id": "darza-lookbook",
+   "title": "لوك بوك كامل",
+   "text": "12 قطعة رجالي وستاتي بفيديو ستوديو واحد، وكل لقطة على الإيقاع.",
+   "len": "15 ثانية",
+   "tag": "لوك بوك",
+   "from": [
+    "w-coat",
+    "w-dress",
+    "w-bag",
+    "m-watch"
+   ]
+  },
+  {
+   "id": "darza-hoodie",
+   "title": "إعلان عفوي لهودي",
+   "text": "بأسلوب فيديو الموبايل اللي بيشبه منشورات الناس.",
+   "len": "13 ثانية",
+   "tag": "فيديو عفوي",
+   "from": [
+    "m-hoodie"
+   ]
+  },
+  {
+   "id": "darza-whatsapp",
+   "title": "إعلانك بيوصلك على واتساب",
+   "text": "محادثة تمثيلية مع متجرنا التجريبي، وبعدها إعلان الهودي.",
+   "len": "14 ثانية",
+   "tag": "ريل",
+   "from": [
+    "m-hoodie",
+    "m-watch"
+   ]
+  }
+ ],
+ "sites": [
+  {
+   "title": "سكينة",
+   "text": "أزياء نسائية محتشمة، ومعه غرفة غيار تفاعلية",
+   "img": "/demos/_previews/odelle-d.webp?v=2",
+   "url": "/demos/#odelle"
+  },
+  {
+   "title": "غرفة الغيار",
+   "text": "الزبونة بتبدّل القطع على نفس الموديل قبل ما تشتري",
+   "img": "/demos/_previews/fit-d.webp",
+   "url": "/demos/essentials/#fit"
+  },
+  {
+   "title": "رواق",
+   "text": "علاقة ملابس تفاعلية ومتجر كامل",
+   "img": "/demos/_previews/maison-d.webp?v=2",
+   "url": "/demos/#maison"
+  },
+  {
+   "title": "ليل",
+   "text": "دار أزياء راقية",
+   "img": "/demos/_previews/vaelin-d.webp?v=2",
+   "url": "/demos/#vaelin"
+  },
+  {
+   "title": "نيون",
+   "text": "ستريت وير",
+   "img": "/demos/_previews/c2-d.webp?v=2",
+   "url": "/demos/#c2"
+  },
+  {
+   "title": "سوق",
+   "text": "متجر تجاري لكتالوج كبير",
+   "img": "/demos/_previews/c3-d.webp?v=2",
+   "url": "/demos/#c3"
+  }
+ ]
 }
